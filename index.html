@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiveWithKuzmaa</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(
+    160deg, #e8fbff, #92deeb, #168bb5
+  );
+  min-height: 100vh;
+  color: #06466b;
+}
+header {
+  padding: 20px;
+  text-align: center;
+}
+h1 {
+  font-family: Georgia, cursive;
+  font-style: italic;
+  font-size: clamp(30px, 7vw, 48px);
+  font-weight: normal;
+  margin-bottom: 8px;
+}
+.slogan {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 23px;
+}
+.languages button {
+  border: 1px solid #ffffff;
+  background: #ffffff80;
+  color: #06466b;
+  border-radius: 20px;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+.offer {
+  background: #ffffffa8;
+  border-radius: 25px;
+  padding: 25px;
+  margin: 20px 0;
+}
+.discount {
+  font-size: 65px;
+  color: #087fa5;
+  font-weight: bold;
+}
+.booking {
+  display: block;
+  background: #087fa5;
+  color: white;
+  border-radius: 30px;
+  padding: 18px;
+  text-decoration: none;
+}
+footer {
+  text-align: center;
+  padding: 25px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="languages">
+    <button onclick="changeLang('uk')">UA</button>
+    <button onclick="changeLang('en')">EN</button>
+    <button onclick="changeLang('ar')">AR</button>
+    <button onclick="changeLang('ru')">RU</button>
+  </div>
+
+  <h1 dir="ltr">DiveWithKuzmaa</h1>
+  <div class="slogan" dir="ltr">
+    Scuba diving is fun!
+  </div>
+</header>
+
+<main>
+  <p>SHARM EL SHEIKH · RED SEA</p>
+
+  <h2 id="welcome">
+    Відкрий свій підводний світ
+  </h2>
+
+  <h3>Valentyna Kuzma</h3>
+  <p>PADI Open Water Scuba Instructor</p>
+
+  <div class="offer">
+    <div class="discount">10%</div>
+    <h2 id="offer">
+      Знижка при онлайн-бронюванні
+    </h2>
+    <p id="terms">
+      Знижка діє лише на послуги.
+      Матеріали та сертифікати
+      оплачуються окремо.
+    </p>
+  </div>
+
+  <a class="booking" id="booking"
+     href="#"
+     onclick="alert(translations[current].notice); return false;">
+     Забронювати дайвінг
+  </a>
+</main>
+
+<footer>
+  DiveWithKuzmaa © 2026
+</footer>
+
+<script>
+let current = 'uk';
+
+const translations = {
+  uk: {
+    welcome: 'Відкрий свій підводний світ',
+    offer: 'Знижка при онлайн-бронюванні',
+    terms: 'Знижка діє лише на послуги. Матеріали та сертифікати оплачуються окремо.',
+    booking: 'Забронювати дайвінг',
+    notice: 'Форма бронювання ще розробляється.'
+  },
+  en: {
+    welcome: 'Discover your underwater world',
+    offer: 'Discount for online bookings',
+    terms: 'Discount applies to services only. Materials and certifications are charged separately.',
+    booking: 'Book your dive',
+    notice: 'Booking is under development.'
+  },
+  ar: {
+    welcome: 'اكتشف عالمك تحت الماء',
+    offer: 'خصم عند الحجز عبر الإنترنت',
+    terms: 'الخصم على الخدمات فقط. المواد التعليمية والشهادات تُدفع بشكل منفصل.',
+    booking: 'احجز الغوص الآن',
+    notice: 'نظام الحجز قيد التطوير.'
+  },
+  ru: {
+    welcome: 'Открой свой подводный мир',
+    offer: 'Скидка при онлайн-бронировании',
+    terms: 'Скидка действует только на услуги. Материалы и сертификаты оплачиваются отдельно.',
+    booking: 'Забронировать дайвинг',
+    notice: 'Форма бронирования ещё разрабатывается.'
+  }
+};
+
+function changeLang(lang) {
+  current = lang;
+  document.documentElement.lang = lang;
+  document.documentElement.dir =
+    lang === 'ar' ? 'rtl' : 'ltr';
+
+  ['welcome', 'offer', 'terms', 'booking']
+    .forEach(id => {
+      document.getElementById(id).textContent =
+        translations[lang][id];
+    });
+}
+</script>
+</body>
+</html>
