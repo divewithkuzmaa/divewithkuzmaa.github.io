@@ -153,7 +153,7 @@ textarea {
   </div>
 
   <div class="switches" dir="ltr">
-    <button data-currency="USD" onclick="changeCurrency('USD')">$ USD</button>
+    <button data-currency="USD" disabled title="USD prices not available yet" onclick="changeCurrency('USD')">$ USD</button>
     <button data-currency="EUR" onclick="changeCurrency('EUR')">€ EUR</button>
   </div>
 
@@ -462,7 +462,7 @@ function renderCatalog() {
   const t = translations[current];
 
   document.getElementById('catalog').innerHTML =
-    services.map(s => {
+    services.filter(s => s[currency][0] !== null).map(s => {
       const [price, materials] = s[currency];
 
       let priceHTML = price === null
@@ -505,7 +505,7 @@ function renderForm() {
 
   fillSelect('service', [
     ['', t.choose],
-    ...services.map(s => [s.id, serviceName(s)])
+    ...services.filter(s => s[currency][0] !== null).map(s => [s.id, serviceName(s)])
   ]);
 
   fillSelect('level', [
@@ -597,6 +597,7 @@ function changeCurrency(value) {
     });
 
   renderCatalog();
+  renderForm();
   calculate();
 }
 
@@ -658,6 +659,7 @@ async function updatePricesFromD1() {
     }
     const remaining = services.filter(s => !(s.id === 'intro' && updated.has('intro15')) && !updated.has(s.id));
     services.splice(0,services.length,...updated.values(),...remaining);
+    document.querySelector('[data-currency="USD"]').disabled = !services.some(s => s.USD[0] !== null);
     renderCatalog(); renderForm(); calculate();
   } catch (error) { console.error('D1:',error); }
 }
