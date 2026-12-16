@@ -1,57 +1,3151 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiveWithKuzmaa</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(160deg,#e8fbff,#92deeb,#168bb5);
+  min-height: 100vh;
+  color: #06466b;
+}
+header, footer {
+  text-align: center;
+  padding: 20px;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: clamp(30px,7vw,48px);
+  font-weight: normal;
+  margin-bottom: 8px;
+}
+.slogan {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 23px;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+}
+.switches {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.switches button {
+  border: 1px solid white;
+  background: #ffffff80;
+  color: #06466b;
+  border-radius: 20px;
+  padding: 10px 15px;
+}
+.switches button.active {
+  background: #087fa5;
+  color: white;
+}
+main {
+  max-width: 700px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+.instructor-photo {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 25px;
+  box-shadow: 0 8px 25px #06466b30;
+  margin: 15px auto;
+  display: block;
+}
+.offer, .panel {
+  background: #ffffffc9;
+  border-radius: 25px;
+  padding: 20px;
+  margin: 20px 0;
+}
+.discount {
+  font-size: 65px;
+  color: #087fa5;
+  font-weight: bold;
+}
+.service {
+  background: white;
+  border: 1px solid #b8dce5;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+  text-align: start;
+}
+.service h3 {
+  margin: 0 0 10px;
+}
+.service p {
+  margin: 7px 0;
+}
+.price {
+  color: #087fa5;
+  font-size: 23px;
+  font-weight: bold;
+}
+.old-price {
+  color: #777;
+  text-decoration: line-through;
+}
+.booking {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #087fa5;
+  color: white;
+  border-radius: 25px;
+  padding: 15px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+label {
+  display: block;
+  text-align: start;
+  margin: 15px 0 5px;
+  font-weight: bold;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #9bcbd7;
+  border-radius: 10px;
+  background: white;
+  color: #06466b;
+  font: inherit;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+textarea {
+  min-height: 90px;
+}
+.total {
+  font-size: 26px;
+  font-weight: bold;
+  color: #087fa5;
+}
+.small {
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="switches" dir="ltr">
+    <button data-lang="uk" onclick="changeLang('uk')">UA</button>
+    <button data-lang="en" onclick="changeLang('en')">EN</button>
+    <button data-lang="ar" onclick="changeLang('ar')">AR</button>
+    <button data-lang="ru" onclick="changeLang('ru')">RU</button>
+  </div>
+
+  <div class="switches" dir="ltr">
+    <button data-currency="USD" onclick="changeCurrency('USD')">$ USD</button>
+    <button data-currency="EUR" onclick="changeCurrency('EUR')">€ EUR</button>
+  </div>
+
+  <h1 dir="ltr">DiveWithKuzmaa</h1>
+  <div class="slogan" dir="ltr">Scuba diving is fun!</div>
+</header>
+
+<main>
+  <p>SHARM EL SHEIKH · RED SEA</p>
+  <h2 data-text="welcome"></h2>
+
+  <img src="instructor.jpg.webp"
+       alt="Valentyna Kuzma"
+       class="instructor-photo">
+
+  <h3>Valentyna Kuzma</h3>
+  <p>PADI Open Water Scuba Instructor</p>
+
+  <div class="offer">
+    <div class="discount">10%</div>
+    <h2 data-text="offer"></h2>
+    <p data-text="terms"></p>
+  </div>
+
+  <section class="panel">
+    <h2 data-text="catalog"></h2>
+    <div id="catalog"></div>
+  </section>
+
+  <section class="panel" id="bookingForm">
+    <h2 data-text="booking"></h2>
+
+    <form id="form">
+
+      <label for="name" data-text="name"></label>
+      <input id="name" required autocomplete="name">
+
+      <label for="phone" data-text="phone"></label>
+      <input id="phone" type="tel" required autocomplete="tel">
+
+      <label for="hotel" data-text="hotel"></label>
+      <input id="hotel" required>
+
+      <label for="arrival" data-text="arrival"></label>
+      <input id="arrival" type="date" required>
+
+      <label for="departure" data-text="departure"></label>
+      <input id="departure" type="date" required>
+
+      <label for="participants" data-text="participants"></label>
+      <input id="participants" type="number" min="1" value="1" required>
+
+      <label for="level" data-text="level"></label>
+      <select id="level" required></select>
+
+      <label for="service" data-text="program"></label>
+      <select id="service" required></select>
+
+      <label for="diveDate" data-text="diveDate"></label>
+      <input id="diveDate" type="date">
+
+      <label for="equipment" data-text="equipment"></label>
+      <select id="equipment"></select>
+
+      <label for="comments" data-text="comments"></label>
+      <textarea id="comments"></textarea>
+
+      <div class="offer">
+        <p data-text="estimated"></p>
+        <div class="total" id="total"></div>
+        <p class="small" data-text="priceNote"></p>
+      </div>
+
+      <button type="submit" class="booking"
+              data-text="submit"></button>
+
+      <p class="small" data-text="demo"></p>
+
+      <div id="result" role="status"></div>
+    </form>
+  </section>
+</main>
+
+<footer> DiveWithKuzmaa © 2026 </footer>
+
 <script>
-async function updatePricesFromD1() {
-  try {
-    const response = await fetch('/api/services', {
-      cache: 'no-store'
-    });
-    const data = await response.json();
+let current = 'uk';
+let currency = 'EUR';
+const discount = 10;
 
-    if (!data.success) {
-      throw new Error('API error');
-    }
+// INDEPENDENT PRICE LIST
+// null = price on request
 
-    const updated = new Map();
+const services = [
+  {
+    id: 'intro',
+    name: 'Intro Dive',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'dsd',
+    name: 'PADI Discover Scuba Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'fun',
+    name: 'Fun Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'reactivate',
+    name: 'PADI ReActivate',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'owd',
+    name: 'PADI Open Water Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'aowd',
+    name: 'PADI Advanced Open Water Diver',
+    EUR: [300, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'rescue',
+    name: 'PADI Rescue Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'efr',
+    name: 'Emergency First Response',
+    EUR: [120, 65],
+    USD: [null, null]
+  },
+  {
+    id: 'dm',
+    name: 'PADI Divemaster',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'specialty',
+    name: 'PADI Specialties',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'bubble',
+    name: 'PADI Bubblemaker',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'seal',
+    name: 'PADI Seal Team',
+    EUR: [null, null],
+    USD: [null, null]
+  }
+];
 
-    for (const row of data.services) {
-      const id = row.code.toLowerCase();
+const translations = {
+  uk: {
+    welcome: 'Відкрий свій підводний світ',
+    offer: 'Знижка при онлайн-бронюванні',
+    terms: 'Знижка діє лише на послуги. Матеріали та сертифікати оплачуються окремо.',
+    catalog: 'Програми дайвінгу',
+    booking: 'Бронювання дайвінгу',
+    name: 'Ім’я та прізвище *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Назва готелю *',
+    arrival: 'Дата приїзду *',
+    departure: 'Дата від’їзду *',
+    participants: 'Кількість учасників *',
+    level: 'Рівень сертифікації *',
+    program: 'Оберіть програму *',
+    diveDate: 'Бажана дата занурення',
+    equipment: 'Оренда спорядження',
+    comments: 'Додаткові побажання',
+    estimated: 'Попередня вартість',
+    priceNote: 'Оренда та додаткові послуги уточнюються окремо.',
+    submit: 'Перевірити заявку',
+    demo: 'Тестова форма. Заявки поки не надсилаються.',
+    request: 'Ціна за запитом',
+    materials: 'Матеріали та сертифікат',
+    choose: 'Обрати',
+    beginner: 'Без сертифіката',
+    other: 'Інший рівень',
+    yes: 'Потрібна',
+    no: 'Не потрібна',
+    unsure: 'Потрібно уточнити',
+    success: 'Дані перевірено. Заявку ще не надіслано.',
+    dateError: 'Перевірте дати відпочинку та занурення.'
+  },
+  en: {
+    welcome: 'Discover your underwater world',
+    offer: 'Discount for online bookings',
+    terms: 'Discount applies to services only. Materials and certifications are charged separately.',
+    catalog: 'Diving programs',
+    booking: 'Book your dive',
+    name: 'Full name *',
+    phone: 'Phone / WhatsApp *',
+    hotel: 'Hotel name *',
+    arrival: 'Arrival date *',
+    departure: 'Departure date *',
+    participants: 'Number of participants *',
+    level: 'Certification level *',
+    program: 'Choose a program *',
+    diveDate: 'Preferred diving date',
+    equipment: 'Equipment rental',
+    comments: 'Additional requests',
+    estimated: 'Estimated price',
+    priceNote: 'Equipment rental and extras are confirmed separately.',
+    submit: 'Review booking',
+    demo: 'Test form. Bookings are not sent yet.',
+    request: 'Price on request',
+    materials: 'Materials and certification',
+    choose: 'Select',
+    beginner: 'Not certified',
+    other: 'Other level',
+    yes: 'Required',
+    no: 'Not required',
+    unsure: 'Not sure',
+    success: 'Details checked. Booking has not been sent.',
+    dateError: 'Please check your travel and diving dates.'
+  },
+  ar: {
+    welcome: 'اكتشف عالمك تحت الماء',
+    offer: 'خصم عند الحجز عبر الإنترنت',
+    terms: 'الخصم على الخدمات فقط. المواد التعليمية والشهادات تدفع بشكل منفصل.',
+    catalog: 'برامج الغوص',
+    booking: 'حجز الغوص',
+    name: 'الاسم الكامل *',
+    phone: 'الهاتف / واتساب *',
+    hotel: 'اسم الفندق *',
+    arrival: 'تاريخ الوصول *',
+    departure: 'تاريخ المغادرة *',
+    participants: 'عدد المشاركين *',
+    level: 'مستوى الشهادة *',
+    program: 'اختر البرنامج *',
+    diveDate: 'تاريخ الغوص المفضل',
+    equipment: 'استئجار المعدات',
+    comments: 'طلبات إضافية',
+    estimated: 'السعر التقديري',
+    priceNote: 'يتم تأكيد تكلفة المعدات والخدمات الإضافية بشكل منفصل.',
+    submit: 'مراجعة الحجز',
+    demo: 'نموذج تجريبي. لم يتم تفعيل إرسال الحجوزات.',
+    request: 'السعر عند الطلب',
+    materials: 'المواد التعليمية والشهادة',
+    choose: 'اختر',
+    beginner: 'بدون شهادة',
+    other: 'مستوى آخر',
+    yes: 'مطلوب',
+    no: 'غير مطلوب',
+    unsure: 'غير متأكد',
+    success: 'تم التحقق من البيانات. لم يتم إرسال الحجز.',
+    dateError: 'يرجى التحقق من تواريخ السفر والغوص.'
+  },
+  ru: {
+    welcome: 'Открой свой подводный мир',
+    offer: 'Скидка при онлайн-бронировании',
+    terms: 'Скидка действует только на услуги. Материалы и сертификаты оплачиваются отдельно.',
+    catalog: 'Программы дайвинга',
+    booking: 'Бронирование дайвинга',
+    name: 'Имя и фамилия *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Название отеля *',
+    arrival: 'Дата приезда *',
+    departure: 'Дата отъезда *',
+    participants: 'Количество участников *',
+    level: 'Уровень сертификации *',
+    program: 'Выберите программу *',
+    diveDate: 'Желаемая дата погружения',
+    equipment: 'Аренда снаряжения',
+    comments: 'Дополнительные пожелания',
+    estimated: 'Предварительная стоимость',
+    priceNote: 'Аренда и дополнительные услуги уточняются отдельно.',
+    submit: 'Проверить заявку',
+    demo: 'Тестовая форма. Заявки пока не отправляются.',
+    request: 'Цена по запросу',
+    materials: 'Материалы и сертификат',
+    choose: 'Выбрать',
+    beginner: 'Без сертификата',
+    other: 'Другой уровень',
+    yes: 'Необходима',
+    no: 'Не нужна',
+    unsure: 'Нужно уточнить',
+    success: 'Данные проверены. Заявка ещё не отправлена.',
+    dateError: 'Проверьте даты отдыха и погружения.'
+  }
+};
 
-      if (!updated.has(id)) {
-        updated.set(id, {
-          id: id,
-          name: row.name_en,
-          EUR: [null, null],
-          USD: [null, null]
-        });
-      }
+function money(value) {
+  return (currency === 'EUR' ? '€' : '$') +
+    value.toFixed(2);
+}
 
-      if (['EUR', 'USD'].includes(row.currency)) {
-        updated.get(id)[row.currency] = [
-          row.service_price_cents / 100,
-          (row.materials_price_cents +
-           row.equipment_price_cents) / 100
-        ];
-      }
-    }
+function renderCatalog() {
+  const t = translations[current];
 
-    const remaining = services.filter(s =>
-      s.id !== 'intro' && !updated.has(s.id)
-    );
+  document.getElementById('catalog').innerHTML =
+    services.map(s => {
+      const [price, materials] = s[currency];
 
-    services.splice(
-      0,
-      services.length,
-      ...updated.values(),
-      ...remaining
-    );
+      let priceHTML = price === null
+        ? `<p class="price">${t.request}</p>`
+        : `<p class="old-price">${money(price)}</p>
+           <p class="price">${money(price * (1-discount/100))}</p>
+           <p>${t.materials}: ${
+             materials === null ? t.request : money(materials)
+           }</p>`;
 
-    renderCatalog();
-    renderForm();
-    calculate();
+      return `
+        <div class="service">
+          <h3 dir="ltr">${s.name}</h3>
+          ${priceHTML}
+          <button class="booking"
+            onclick="chooseService('${s.id}')">
+            ${t.choose}
+          </button>
+        </div>`;
+    }).join('');
+}
 
-  } catch (error) {
-    console.error(error);
+function fillSelect(id, options) {
+  const element = document.getElementById(id);
+  const previous = element.value;
+
+  element.replaceChildren();
+
+  options.forEach(([value, label]) => {
+    element.add(new Option(label, value));
+  });
+
+  if (options.some(o => o[0] === previous)) {
+    element.value = previous;
   }
 }
 
-updatePricesFromD1();
+function renderForm() {
+  const t = translations[current];
+
+  fillSelect('service', [
+    ['', t.choose],
+    ...services.map(s => [s.id, s.name])
+  ]);
+
+  fillSelect('level', [
+    ['', t.choose],
+    ['beginner', t.beginner],
+    ['scuba', 'Scuba Diver'],
+    ['owd', 'Open Water Diver'],
+    ['aowd', 'Advanced Open Water Diver'],
+    ['rescue', 'Rescue Diver'],
+    ['dm', 'Divemaster'],
+    ['instructor', 'Instructor'],
+    ['other', t.other]
+  ]);
+
+  fillSelect('equipment', [
+    ['unsure', t.unsure],
+    ['yes', t.yes],
+    ['no', t.no]
+  ]);
+}
+
+function calculate() {
+  const id = document.getElementById('service').value;
+  const count = Number(
+    document.getElementById('participants').value
+  );
+  const service = services.find(s => s.id === id);
+  const total = document.getElementById('total');
+
+  if (!service || !Number.isInteger(count) || count < 1) {
+    total.textContent = '—';
+    return;
+  }
+
+  const [price, materials] = service[currency];
+
+  if (price === null || materials === null) {
+    total.textContent = translations[current].request;
+    return;
+  }
+
+  total.textContent = money(
+    (price * (1-discount/100) + materials) * count
+  );
+}
+
+function chooseService(id) {
+  document.getElementById('service').value = id;
+  calculate();
+
+  document.getElementById('bookingForm')
+    .scrollIntoView({behavior:'smooth'});
+}
+
+function changeLang(lang) {
+  current = lang;
+
+  document.documentElement.lang = lang;
+  document.documentElement.dir =
+    lang === 'ar' ? 'rtl' : 'ltr';
+
+  document.querySelectorAll('[data-text]')
+    .forEach(el => {
+      el.textContent =
+        translations[lang][el.dataset.text];
+    });
+
+  document.querySelectorAll('[data-lang]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.lang === lang
+      );
+    });
+
+  document.getElementById('result').textContent = '';
+  renderCatalog();
+  renderForm();
+  calculate();
+}
+
+function changeCurrency(value) {
+  currency = value;
+
+  document.querySelectorAll('[data-currency]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.currency === value
+      );
+    });
+
+  renderCatalog();
+  calculate();
+}
+
+document.getElementById('service')
+  .addEventListener('change', calculate);
+
+document.getElementById('participants')
+  .addEventListener('input', calculate);
+
+document.getElementById('form')
+  .addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const arrival = document.getElementById('arrival').value;
+    const departure = document.getElementById('departure').value;
+    const diveDate = document.getElementById('diveDate').value;
+    const result = document.getElementById('result');
+
+    if (departure < arrival ||
+        (diveDate && (diveDate < arrival || diveDate > departure))) {
+      result.textContent = translations[current].dateError;
+      return;
+    }
+
+    result.textContent = translations[current].success;
+  });
+
+changeLang('uk');
+changeCurrency('EUR');
 </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiveWithKuzmaa</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(160deg,#e8fbff,#92deeb,#168bb5);
+  min-height: 100vh;
+  color: #06466b;
+}
+header, footer {
+  text-align: center;
+  padding: 20px;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: clamp(30px,7vw,48px);
+  font-weight: normal;
+  margin-bottom: 8px;
+}
+.slogan {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 23px;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+}
+.switches {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.switches button {
+  border: 1px solid white;
+  background: #ffffff80;
+  color: #06466b;
+  border-radius: 20px;
+  padding: 10px 15px;
+}
+.switches button.active {
+  background: #087fa5;
+  color: white;
+}
+main {
+  max-width: 700px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+.instructor-photo {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 25px;
+  box-shadow: 0 8px 25px #06466b30;
+  margin: 15px auto;
+  display: block;
+}
+.offer, .panel {
+  background: #ffffffc9;
+  border-radius: 25px;
+  padding: 20px;
+  margin: 20px 0;
+}
+.discount {
+  font-size: 65px;
+  color: #087fa5;
+  font-weight: bold;
+}
+.service {
+  background: white;
+  border: 1px solid #b8dce5;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+  text-align: start;
+}
+.service h3 {
+  margin: 0 0 10px;
+}
+.service p {
+  margin: 7px 0;
+}
+.price {
+  color: #087fa5;
+  font-size: 23px;
+  font-weight: bold;
+}
+.old-price {
+  color: #777;
+  text-decoration: line-through;
+}
+.booking {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #087fa5;
+  color: white;
+  border-radius: 25px;
+  padding: 15px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+label {
+  display: block;
+  text-align: start;
+  margin: 15px 0 5px;
+  font-weight: bold;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #9bcbd7;
+  border-radius: 10px;
+  background: white;
+  color: #06466b;
+  font: inherit;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+textarea {
+  min-height: 90px;
+}
+.total {
+  font-size: 26px;
+  font-weight: bold;
+  color: #087fa5;
+}
+.small {
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="switches" dir="ltr">
+    <button data-lang="uk" onclick="changeLang('uk')">UA</button>
+    <button data-lang="en" onclick="changeLang('en')">EN</button>
+    <button data-lang="ar" onclick="changeLang('ar')">AR</button>
+    <button data-lang="ru" onclick="changeLang('ru')">RU</button>
+  </div>
+
+  <div class="switches" dir="ltr">
+    <button data-currency="USD" onclick="changeCurrency('USD')">$ USD</button>
+    <button data-currency="EUR" onclick="changeCurrency('EUR')">€ EUR</button>
+  </div>
+
+  <h1 dir="ltr">DiveWithKuzmaa</h1>
+  <div class="slogan" dir="ltr">Scuba diving is fun!</div>
+</header>
+
+<main>
+  <p>SHARM EL SHEIKH · RED SEA</p>
+  <h2 data-text="welcome"></h2>
+
+  <img src="instructor.jpg.webp"
+       alt="Valentyna Kuzma"
+       class="instructor-photo">
+
+  <h3>Valentyna Kuzma</h3>
+  <p>PADI Open Water Scuba Instructor</p>
+
+  <div class="offer">
+    <div class="discount">10%</div>
+    <h2 data-text="offer"></h2>
+    <p data-text="terms"></p>
+  </div>
+
+  <section class="panel">
+    <h2 data-text="catalog"></h2>
+    <div id="catalog"></div>
+  </section>
+
+  <section class="panel" id="bookingForm">
+    <h2 data-text="booking"></h2>
+
+    <form id="form">
+
+      <label for="name" data-text="name"></label>
+      <input id="name" required autocomplete="name">
+
+      <label for="phone" data-text="phone"></label>
+      <input id="phone" type="tel" required autocomplete="tel">
+
+      <label for="hotel" data-text="hotel"></label>
+      <input id="hotel" required>
+
+      <label for="arrival" data-text="arrival"></label>
+      <input id="arrival" type="date" required>
+
+      <label for="departure" data-text="departure"></label>
+      <input id="departure" type="date" required>
+
+      <label for="participants" data-text="participants"></label>
+      <input id="participants" type="number" min="1" value="1" required>
+
+      <label for="level" data-text="level"></label>
+      <select id="level" required></select>
+
+      <label for="service" data-text="program"></label>
+      <select id="service" required></select>
+
+      <label for="diveDate" data-text="diveDate"></label>
+      <input id="diveDate" type="date">
+
+      <label for="equipment" data-text="equipment"></label>
+      <select id="equipment"></select>
+
+      <label for="comments" data-text="comments"></label>
+      <textarea id="comments"></textarea>
+
+      <div class="offer">
+        <p data-text="estimated"></p>
+        <div class="total" id="total"></div>
+        <p class="small" data-text="priceNote"></p>
+      </div>
+
+      <button type="submit" class="booking"
+              data-text="submit"></button>
+
+      <p class="small" data-text="demo"></p>
+
+      <div id="result" role="status"></div>
+    </form>
+  </section>
+</main>
+
+<footer> DiveWithKuzmaa © 2026 </footer>
+
+<script>
+let current = 'uk';
+let currency = 'EUR';
+const discount = 10;
+
+// INDEPENDENT PRICE LIST
+// null = price on request
+
+const services = [
+  {
+    id: 'intro',
+    name: 'Intro Dive',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'dsd',
+    name: 'PADI Discover Scuba Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'fun',
+    name: 'Fun Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'reactivate',
+    name: 'PADI ReActivate',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'owd',
+    name: 'PADI Open Water Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'aowd',
+    name: 'PADI Advanced Open Water Diver',
+    EUR: [300, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'rescue',
+    name: 'PADI Rescue Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'efr',
+    name: 'Emergency First Response',
+    EUR: [120, 65],
+    USD: [null, null]
+  },
+  {
+    id: 'dm',
+    name: 'PADI Divemaster',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'specialty',
+    name: 'PADI Specialties',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'bubble',
+    name: 'PADI Bubblemaker',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'seal',
+    name: 'PADI Seal Team',
+    EUR: [null, null],
+    USD: [null, null]
+  }
+];
+
+const translations = {
+  uk: {
+    welcome: 'Відкрий свій підводний світ',
+    offer: 'Знижка при онлайн-бронюванні',
+    terms: 'Знижка діє лише на послуги. Матеріали та сертифікати оплачуються окремо.',
+    catalog: 'Програми дайвінгу',
+    booking: 'Бронювання дайвінгу',
+    name: 'Ім’я та прізвище *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Назва готелю *',
+    arrival: 'Дата приїзду *',
+    departure: 'Дата від’їзду *',
+    participants: 'Кількість учасників *',
+    level: 'Рівень сертифікації *',
+    program: 'Оберіть програму *',
+    diveDate: 'Бажана дата занурення',
+    equipment: 'Оренда спорядження',
+    comments: 'Додаткові побажання',
+    estimated: 'Попередня вартість',
+    priceNote: 'Оренда та додаткові послуги уточнюються окремо.',
+    submit: 'Перевірити заявку',
+    demo: 'Тестова форма. Заявки поки не надсилаються.',
+    request: 'Ціна за запитом',
+    materials: 'Матеріали та сертифікат',
+    choose: 'Обрати',
+    beginner: 'Без сертифіката',
+    other: 'Інший рівень',
+    yes: 'Потрібна',
+    no: 'Не потрібна',
+    unsure: 'Потрібно уточнити',
+    success: 'Дані перевірено. Заявку ще не надіслано.',
+    dateError: 'Перевірте дати відпочинку та занурення.'
+  },
+  en: {
+    welcome: 'Discover your underwater world',
+    offer: 'Discount for online bookings',
+    terms: 'Discount applies to services only. Materials and certifications are charged separately.',
+    catalog: 'Diving programs',
+    booking: 'Book your dive',
+    name: 'Full name *',
+    phone: 'Phone / WhatsApp *',
+    hotel: 'Hotel name *',
+    arrival: 'Arrival date *',
+    departure: 'Departure date *',
+    participants: 'Number of participants *',
+    level: 'Certification level *',
+    program: 'Choose a program *',
+    diveDate: 'Preferred diving date',
+    equipment: 'Equipment rental',
+    comments: 'Additional requests',
+    estimated: 'Estimated price',
+    priceNote: 'Equipment rental and extras are confirmed separately.',
+    submit: 'Review booking',
+    demo: 'Test form. Bookings are not sent yet.',
+    request: 'Price on request',
+    materials: 'Materials and certification',
+    choose: 'Select',
+    beginner: 'Not certified',
+    other: 'Other level',
+    yes: 'Required',
+    no: 'Not required',
+    unsure: 'Not sure',
+    success: 'Details checked. Booking has not been sent.',
+    dateError: 'Please check your travel and diving dates.'
+  },
+  ar: {
+    welcome: 'اكتشف عالمك تحت الماء',
+    offer: 'خصم عند الحجز عبر الإنترنت',
+    terms: 'الخصم على الخدمات فقط. المواد التعليمية والشهادات تدفع بشكل منفصل.',
+    catalog: 'برامج الغوص',
+    booking: 'حجز الغوص',
+    name: 'الاسم الكامل *',
+    phone: 'الهاتف / واتساب *',
+    hotel: 'اسم الفندق *',
+    arrival: 'تاريخ الوصول *',
+    departure: 'تاريخ المغادرة *',
+    participants: 'عدد المشاركين *',
+    level: 'مستوى الشهادة *',
+    program: 'اختر البرنامج *',
+    diveDate: 'تاريخ الغوص المفضل',
+    equipment: 'استئجار المعدات',
+    comments: 'طلبات إضافية',
+    estimated: 'السعر التقديري',
+    priceNote: 'يتم تأكيد تكلفة المعدات والخدمات الإضافية بشكل منفصل.',
+    submit: 'مراجعة الحجز',
+    demo: 'نموذج تجريبي. لم يتم تفعيل إرسال الحجوزات.',
+    request: 'السعر عند الطلب',
+    materials: 'المواد التعليمية والشهادة',
+    choose: 'اختر',
+    beginner: 'بدون شهادة',
+    other: 'مستوى آخر',
+    yes: 'مطلوب',
+    no: 'غير مطلوب',
+    unsure: 'غير متأكد',
+    success: 'تم التحقق من البيانات. لم يتم إرسال الحجز.',
+    dateError: 'يرجى التحقق من تواريخ السفر والغوص.'
+  },
+  ru: {
+    welcome: 'Открой свой подводный мир',
+    offer: 'Скидка при онлайн-бронировании',
+    terms: 'Скидка действует только на услуги. Материалы и сертификаты оплачиваются отдельно.',
+    catalog: 'Программы дайвинга',
+    booking: 'Бронирование дайвинга',
+    name: 'Имя и фамилия *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Название отеля *',
+    arrival: 'Дата приезда *',
+    departure: 'Дата отъезда *',
+    participants: 'Количество участников *',
+    level: 'Уровень сертификации *',
+    program: 'Выберите программу *',
+    diveDate: 'Желаемая дата погружения',
+    equipment: 'Аренда снаряжения',
+    comments: 'Дополнительные пожелания',
+    estimated: 'Предварительная стоимость',
+    priceNote: 'Аренда и дополнительные услуги уточняются отдельно.',
+    submit: 'Проверить заявку',
+    demo: 'Тестовая форма. Заявки пока не отправляются.',
+    request: 'Цена по запросу',
+    materials: 'Материалы и сертификат',
+    choose: 'Выбрать',
+    beginner: 'Без сертификата',
+    other: 'Другой уровень',
+    yes: 'Необходима',
+    no: 'Не нужна',
+    unsure: 'Нужно уточнить',
+    success: 'Данные проверены. Заявка ещё не отправлена.',
+    dateError: 'Проверьте даты отдыха и погружения.'
+  }
+};
+
+function money(value) {
+  return (currency === 'EUR' ? '€' : '$') +
+    value.toFixed(2);
+}
+
+function renderCatalog() {
+  const t = translations[current];
+
+  document.getElementById('catalog').innerHTML =
+    services.map(s => {
+      const [price, materials] = s[currency];
+
+      let priceHTML = price === null
+        ? `<p class="price">${t.request}</p>`
+        : `<p class="old-price">${money(price)}</p>
+           <p class="price">${money(price * (1-discount/100))}</p>
+           <p>${t.materials}: ${
+             materials === null ? t.request : money(materials)
+           }</p>`;
+
+      return `
+        <div class="service">
+          <h3 dir="ltr">${s.name}</h3>
+          ${priceHTML}
+          <button class="booking"
+            onclick="chooseService('${s.id}')">
+            ${t.choose}
+          </button>
+        </div>`;
+    }).join('');
+}
+
+function fillSelect(id, options) {
+  const element = document.getElementById(id);
+  const previous = element.value;
+
+  element.replaceChildren();
+
+  options.forEach(([value, label]) => {
+    element.add(new Option(label, value));
+  });
+
+  if (options.some(o => o[0] === previous)) {
+    element.value = previous;
+  }
+}
+
+function renderForm() {
+  const t = translations[current];
+
+  fillSelect('service', [
+    ['', t.choose],
+    ...services.map(s => [s.id, s.name])
+  ]);
+
+  fillSelect('level', [
+    ['', t.choose],
+    ['beginner', t.beginner],
+    ['scuba', 'Scuba Diver'],
+    ['owd', 'Open Water Diver'],
+    ['aowd', 'Advanced Open Water Diver'],
+    ['rescue', 'Rescue Diver'],
+    ['dm', 'Divemaster'],
+    ['instructor', 'Instructor'],
+    ['other', t.other]
+  ]);
+
+  fillSelect('equipment', [
+    ['unsure', t.unsure],
+    ['yes', t.yes],
+    ['no', t.no]
+  ]);
+}
+
+function calculate() {
+  const id = document.getElementById('service').value;
+  const count = Number(
+    document.getElementById('participants').value
+  );
+  const service = services.find(s => s.id === id);
+  const total = document.getElementById('total');
+
+  if (!service || !Number.isInteger(count) || count < 1) {
+    total.textContent = '—';
+    return;
+  }
+
+  const [price, materials] = service[currency];
+
+  if (price === null || materials === null) {
+    total.textContent = translations[current].request;
+    return;
+  }
+
+  total.textContent = money(
+    (price * (1-discount/100) + materials) * count
+  );
+}
+
+function chooseService(id) {
+  document.getElementById('service').value = id;
+  calculate();
+
+  document.getElementById('bookingForm')
+    .scrollIntoView({behavior:'smooth'});
+}
+
+function changeLang(lang) {
+  current = lang;
+
+  document.documentElement.lang = lang;
+  document.documentElement.dir =
+    lang === 'ar' ? 'rtl' : 'ltr';
+
+  document.querySelectorAll('[data-text]')
+    .forEach(el => {
+      el.textContent =
+        translations[lang][el.dataset.text];
+    });
+
+  document.querySelectorAll('[data-lang]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.lang === lang
+      );
+    });
+
+  document.getElementById('result').textContent = '';
+  renderCatalog();
+  renderForm();
+  calculate();
+}
+
+function changeCurrency(value) {
+  currency = value;
+
+  document.querySelectorAll('[data-currency]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.currency === value
+      );
+    });
+
+  renderCatalog();
+  calculate();
+}
+
+document.getElementById('service')
+  .addEventListener('change', calculate);
+
+document.getElementById('participants')
+  .addEventListener('input', calculate);
+
+document.getElementById('form')
+  .addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const arrival = document.getElementById('arrival').value;
+    const departure = document.getElementById('departure').value;
+    const diveDate = document.getElementById('diveDate').value;
+    const result = document.getElementById('result');
+
+    if (departure < arrival ||
+        (diveDate && (diveDate < arrival || diveDate > departure))) {
+      result.textContent = translations[current].dateError;
+      return;
+    }
+
+    result.textContent = translations[current].success;
+  });
+
+changeLang('uk');
+changeCurrency('EUR');
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiveWithKuzmaa</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(160deg,#e8fbff,#92deeb,#168bb5);
+  min-height: 100vh;
+  color: #06466b;
+}
+header, footer {
+  text-align: center;
+  padding: 20px;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: clamp(30px,7vw,48px);
+  font-weight: normal;
+  margin-bottom: 8px;
+}
+.slogan {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 23px;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+}
+.switches {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.switches button {
+  border: 1px solid white;
+  background: #ffffff80;
+  color: #06466b;
+  border-radius: 20px;
+  padding: 10px 15px;
+}
+.switches button.active {
+  background: #087fa5;
+  color: white;
+}
+main {
+  max-width: 700px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+.instructor-photo {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 25px;
+  box-shadow: 0 8px 25px #06466b30;
+  margin: 15px auto;
+  display: block;
+}
+.offer, .panel {
+  background: #ffffffc9;
+  border-radius: 25px;
+  padding: 20px;
+  margin: 20px 0;
+}
+.discount {
+  font-size: 65px;
+  color: #087fa5;
+  font-weight: bold;
+}
+.service {
+  background: white;
+  border: 1px solid #b8dce5;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+  text-align: start;
+}
+.service h3 {
+  margin: 0 0 10px;
+}
+.service p {
+  margin: 7px 0;
+}
+.price {
+  color: #087fa5;
+  font-size: 23px;
+  font-weight: bold;
+}
+.old-price {
+  color: #777;
+  text-decoration: line-through;
+}
+.booking {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #087fa5;
+  color: white;
+  border-radius: 25px;
+  padding: 15px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+label {
+  display: block;
+  text-align: start;
+  margin: 15px 0 5px;
+  font-weight: bold;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #9bcbd7;
+  border-radius: 10px;
+  background: white;
+  color: #06466b;
+  font: inherit;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+textarea {
+  min-height: 90px;
+}
+.total {
+  font-size: 26px;
+  font-weight: bold;
+  color: #087fa5;
+}
+.small {
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="switches" dir="ltr">
+    <button data-lang="uk" onclick="changeLang('uk')">UA</button>
+    <button data-lang="en" onclick="changeLang('en')">EN</button>
+    <button data-lang="ar" onclick="changeLang('ar')">AR</button>
+    <button data-lang="ru" onclick="changeLang('ru')">RU</button>
+  </div>
+
+  <div class="switches" dir="ltr">
+    <button data-currency="USD" onclick="changeCurrency('USD')">$ USD</button>
+    <button data-currency="EUR" onclick="changeCurrency('EUR')">€ EUR</button>
+  </div>
+
+  <h1 dir="ltr">DiveWithKuzmaa</h1>
+  <div class="slogan" dir="ltr">Scuba diving is fun!</div>
+</header>
+
+<main>
+  <p>SHARM EL SHEIKH · RED SEA</p>
+  <h2 data-text="welcome"></h2>
+
+  <img src="instructor.jpg.webp"
+       alt="Valentyna Kuzma"
+       class="instructor-photo">
+
+  <h3>Valentyna Kuzma</h3>
+  <p>PADI Open Water Scuba Instructor</p>
+
+  <div class="offer">
+    <div class="discount">10%</div>
+    <h2 data-text="offer"></h2>
+    <p data-text="terms"></p>
+  </div>
+
+  <section class="panel">
+    <h2 data-text="catalog"></h2>
+    <div id="catalog"></div>
+  </section>
+
+  <section class="panel" id="bookingForm">
+    <h2 data-text="booking"></h2>
+
+    <form id="form">
+
+      <label for="name" data-text="name"></label>
+      <input id="name" required autocomplete="name">
+
+      <label for="phone" data-text="phone"></label>
+      <input id="phone" type="tel" required autocomplete="tel">
+
+      <label for="hotel" data-text="hotel"></label>
+      <input id="hotel" required>
+
+      <label for="arrival" data-text="arrival"></label>
+      <input id="arrival" type="date" required>
+
+      <label for="departure" data-text="departure"></label>
+      <input id="departure" type="date" required>
+
+      <label for="participants" data-text="participants"></label>
+      <input id="participants" type="number" min="1" value="1" required>
+
+      <label for="level" data-text="level"></label>
+      <select id="level" required></select>
+
+      <label for="service" data-text="program"></label>
+      <select id="service" required></select>
+
+      <label for="diveDate" data-text="diveDate"></label>
+      <input id="diveDate" type="date">
+
+      <label for="equipment" data-text="equipment"></label>
+      <select id="equipment"></select>
+
+      <label for="comments" data-text="comments"></label>
+      <textarea id="comments"></textarea>
+
+      <div class="offer">
+        <p data-text="estimated"></p>
+        <div class="total" id="total"></div>
+        <p class="small" data-text="priceNote"></p>
+      </div>
+
+      <button type="submit" class="booking"
+              data-text="submit"></button>
+
+      <p class="small" data-text="demo"></p>
+
+      <div id="result" role="status"></div>
+    </form>
+  </section>
+</main>
+
+<footer> DiveWithKuzmaa © 2026 </footer>
+
+<script>
+let current = 'uk';
+let currency = 'EUR';
+const discount = 10;
+
+// INDEPENDENT PRICE LIST
+// null = price on request
+
+const services = [
+  {
+    id: 'intro',
+    name: 'Intro Dive',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'dsd',
+    name: 'PADI Discover Scuba Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'fun',
+    name: 'Fun Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'reactivate',
+    name: 'PADI ReActivate',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'owd',
+    name: 'PADI Open Water Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'aowd',
+    name: 'PADI Advanced Open Water Diver',
+    EUR: [300, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'rescue',
+    name: 'PADI Rescue Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'efr',
+    name: 'Emergency First Response',
+    EUR: [120, 65],
+    USD: [null, null]
+  },
+  {
+    id: 'dm',
+    name: 'PADI Divemaster',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'specialty',
+    name: 'PADI Specialties',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'bubble',
+    name: 'PADI Bubblemaker',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'seal',
+    name: 'PADI Seal Team',
+    EUR: [null, null],
+    USD: [null, null]
+  }
+];
+
+const translations = {
+  uk: {
+    welcome: 'Відкрий свій підводний світ',
+    offer: 'Знижка при онлайн-бронюванні',
+    terms: 'Знижка діє лише на послуги. Матеріали та сертифікати оплачуються окремо.',
+    catalog: 'Програми дайвінгу',
+    booking: 'Бронювання дайвінгу',
+    name: 'Ім’я та прізвище *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Назва готелю *',
+    arrival: 'Дата приїзду *',
+    departure: 'Дата від’їзду *',
+    participants: 'Кількість учасників *',
+    level: 'Рівень сертифікації *',
+    program: 'Оберіть програму *',
+    diveDate: 'Бажана дата занурення',
+    equipment: 'Оренда спорядження',
+    comments: 'Додаткові побажання',
+    estimated: 'Попередня вартість',
+    priceNote: 'Оренда та додаткові послуги уточнюються окремо.',
+    submit: 'Перевірити заявку',
+    demo: 'Тестова форма. Заявки поки не надсилаються.',
+    request: 'Ціна за запитом',
+    materials: 'Матеріали та сертифікат',
+    choose: 'Обрати',
+    beginner: 'Без сертифіката',
+    other: 'Інший рівень',
+    yes: 'Потрібна',
+    no: 'Не потрібна',
+    unsure: 'Потрібно уточнити',
+    success: 'Дані перевірено. Заявку ще не надіслано.',
+    dateError: 'Перевірте дати відпочинку та занурення.'
+  },
+  en: {
+    welcome: 'Discover your underwater world',
+    offer: 'Discount for online bookings',
+    terms: 'Discount applies to services only. Materials and certifications are charged separately.',
+    catalog: 'Diving programs',
+    booking: 'Book your dive',
+    name: 'Full name *',
+    phone: 'Phone / WhatsApp *',
+    hotel: 'Hotel name *',
+    arrival: 'Arrival date *',
+    departure: 'Departure date *',
+    participants: 'Number of participants *',
+    level: 'Certification level *',
+    program: 'Choose a program *',
+    diveDate: 'Preferred diving date',
+    equipment: 'Equipment rental',
+    comments: 'Additional requests',
+    estimated: 'Estimated price',
+    priceNote: 'Equipment rental and extras are confirmed separately.',
+    submit: 'Review booking',
+    demo: 'Test form. Bookings are not sent yet.',
+    request: 'Price on request',
+    materials: 'Materials and certification',
+    choose: 'Select',
+    beginner: 'Not certified',
+    other: 'Other level',
+    yes: 'Required',
+    no: 'Not required',
+    unsure: 'Not sure',
+    success: 'Details checked. Booking has not been sent.',
+    dateError: 'Please check your travel and diving dates.'
+  },
+  ar: {
+    welcome: 'اكتشف عالمك تحت الماء',
+    offer: 'خصم عند الحجز عبر الإنترنت',
+    terms: 'الخصم على الخدمات فقط. المواد التعليمية والشهادات تدفع بشكل منفصل.',
+    catalog: 'برامج الغوص',
+    booking: 'حجز الغوص',
+    name: 'الاسم الكامل *',
+    phone: 'الهاتف / واتساب *',
+    hotel: 'اسم الفندق *',
+    arrival: 'تاريخ الوصول *',
+    departure: 'تاريخ المغادرة *',
+    participants: 'عدد المشاركين *',
+    level: 'مستوى الشهادة *',
+    program: 'اختر البرنامج *',
+    diveDate: 'تاريخ الغوص المفضل',
+    equipment: 'استئجار المعدات',
+    comments: 'طلبات إضافية',
+    estimated: 'السعر التقديري',
+    priceNote: 'يتم تأكيد تكلفة المعدات والخدمات الإضافية بشكل منفصل.',
+    submit: 'مراجعة الحجز',
+    demo: 'نموذج تجريبي. لم يتم تفعيل إرسال الحجوزات.',
+    request: 'السعر عند الطلب',
+    materials: 'المواد التعليمية والشهادة',
+    choose: 'اختر',
+    beginner: 'بدون شهادة',
+    other: 'مستوى آخر',
+    yes: 'مطلوب',
+    no: 'غير مطلوب',
+    unsure: 'غير متأكد',
+    success: 'تم التحقق من البيانات. لم يتم إرسال الحجز.',
+    dateError: 'يرجى التحقق من تواريخ السفر والغوص.'
+  },
+  ru: {
+    welcome: 'Открой свой подводный мир',
+    offer: 'Скидка при онлайн-бронировании',
+    terms: 'Скидка действует только на услуги. Материалы и сертификаты оплачиваются отдельно.',
+    catalog: 'Программы дайвинга',
+    booking: 'Бронирование дайвинга',
+    name: 'Имя и фамилия *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Название отеля *',
+    arrival: 'Дата приезда *',
+    departure: 'Дата отъезда *',
+    participants: 'Количество участников *',
+    level: 'Уровень сертификации *',
+    program: 'Выберите программу *',
+    diveDate: 'Желаемая дата погружения',
+    equipment: 'Аренда снаряжения',
+    comments: 'Дополнительные пожелания',
+    estimated: 'Предварительная стоимость',
+    priceNote: 'Аренда и дополнительные услуги уточняются отдельно.',
+    submit: 'Проверить заявку',
+    demo: 'Тестовая форма. Заявки пока не отправляются.',
+    request: 'Цена по запросу',
+    materials: 'Материалы и сертификат',
+    choose: 'Выбрать',
+    beginner: 'Без сертификата',
+    other: 'Другой уровень',
+    yes: 'Необходима',
+    no: 'Не нужна',
+    unsure: 'Нужно уточнить',
+    success: 'Данные проверены. Заявка ещё не отправлена.',
+    dateError: 'Проверьте даты отдыха и погружения.'
+  }
+};
+
+function money(value) {
+  return (currency === 'EUR' ? '€' : '$') +
+    value.toFixed(2);
+}
+
+function renderCatalog() {
+  const t = translations[current];
+
+  document.getElementById('catalog').innerHTML =
+    services.map(s => {
+      const [price, materials] = s[currency];
+
+      let priceHTML = price === null
+        ? `<p class="price">${t.request}</p>`
+        : `<p class="old-price">${money(price)}</p>
+           <p class="price">${money(price * (1-discount/100))}</p>
+           <p>${t.materials}: ${
+             materials === null ? t.request : money(materials)
+           }</p>`;
+
+      return `
+        <div class="service">
+          <h3 dir="ltr">${s.name}</h3>
+          ${priceHTML}
+          <button class="booking"
+            onclick="chooseService('${s.id}')">
+            ${t.choose}
+          </button>
+        </div>`;
+    }).join('');
+}
+
+function fillSelect(id, options) {
+  const element = document.getElementById(id);
+  const previous = element.value;
+
+  element.replaceChildren();
+
+  options.forEach(([value, label]) => {
+    element.add(new Option(label, value));
+  });
+
+  if (options.some(o => o[0] === previous)) {
+    element.value = previous;
+  }
+}
+
+function renderForm() {
+  const t = translations[current];
+
+  fillSelect('service', [
+    ['', t.choose],
+    ...services.map(s => [s.id, s.name])
+  ]);
+
+  fillSelect('level', [
+    ['', t.choose],
+    ['beginner', t.beginner],
+    ['scuba', 'Scuba Diver'],
+    ['owd', 'Open Water Diver'],
+    ['aowd', 'Advanced Open Water Diver'],
+    ['rescue', 'Rescue Diver'],
+    ['dm', 'Divemaster'],
+    ['instructor', 'Instructor'],
+    ['other', t.other]
+  ]);
+
+  fillSelect('equipment', [
+    ['unsure', t.unsure],
+    ['yes', t.yes],
+    ['no', t.no]
+  ]);
+}
+
+function calculate() {
+  const id = document.getElementById('service').value;
+  const count = Number(
+    document.getElementById('participants').value
+  );
+  const service = services.find(s => s.id === id);
+  const total = document.getElementById('total');
+
+  if (!service || !Number.isInteger(count) || count < 1) {
+    total.textContent = '—';
+    return;
+  }
+
+  const [price, materials] = service[currency];
+
+  if (price === null || materials === null) {
+    total.textContent = translations[current].request;
+    return;
+  }
+
+  total.textContent = money(
+    (price * (1-discount/100) + materials) * count
+  );
+}
+
+function chooseService(id) {
+  document.getElementById('service').value = id;
+  calculate();
+
+  document.getElementById('bookingForm')
+    .scrollIntoView({behavior:'smooth'});
+}
+
+function changeLang(lang) {
+  current = lang;
+
+  document.documentElement.lang = lang;
+  document.documentElement.dir =
+    lang === 'ar' ? 'rtl' : 'ltr';
+
+  document.querySelectorAll('[data-text]')
+    .forEach(el => {
+      el.textContent =
+        translations[lang][el.dataset.text];
+    });
+
+  document.querySelectorAll('[data-lang]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.lang === lang
+      );
+    });
+
+  document.getElementById('result').textContent = '';
+  renderCatalog();
+  renderForm();
+  calculate();
+}
+
+function changeCurrency(value) {
+  currency = value;
+
+  document.querySelectorAll('[data-currency]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.currency === value
+      );
+    });
+
+  renderCatalog();
+  calculate();
+}
+
+document.getElementById('service')
+  .addEventListener('change', calculate);
+
+document.getElementById('participants')
+  .addEventListener('input', calculate);
+
+document.getElementById('form')
+  .addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const arrival = document.getElementById('arrival').value;
+    const departure = document.getElementById('departure').value;
+    const diveDate = document.getElementById('diveDate').value;
+    const result = document.getElementById('result');
+
+    if (departure < arrival ||
+        (diveDate && (diveDate < arrival || diveDate > departure))) {
+      result.textContent = translations[current].dateError;
+      return;
+    }
+
+    result.textContent = translations[current].success;
+  });
+
+changeLang('uk');
+changeCurrency('EUR');
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiveWithKuzmaa</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(160deg,#e8fbff,#92deeb,#168bb5);
+  min-height: 100vh;
+  color: #06466b;
+}
+header, footer {
+  text-align: center;
+  padding: 20px;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: clamp(30px,7vw,48px);
+  font-weight: normal;
+  margin-bottom: 8px;
+}
+.slogan {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 23px;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+}
+.switches {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.switches button {
+  border: 1px solid white;
+  background: #ffffff80;
+  color: #06466b;
+  border-radius: 20px;
+  padding: 10px 15px;
+}
+.switches button.active {
+  background: #087fa5;
+  color: white;
+}
+main {
+  max-width: 700px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+.instructor-photo {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 25px;
+  box-shadow: 0 8px 25px #06466b30;
+  margin: 15px auto;
+  display: block;
+}
+.offer, .panel {
+  background: #ffffffc9;
+  border-radius: 25px;
+  padding: 20px;
+  margin: 20px 0;
+}
+.discount {
+  font-size: 65px;
+  color: #087fa5;
+  font-weight: bold;
+}
+.service {
+  background: white;
+  border: 1px solid #b8dce5;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+  text-align: start;
+}
+.service h3 {
+  margin: 0 0 10px;
+}
+.service p {
+  margin: 7px 0;
+}
+.price {
+  color: #087fa5;
+  font-size: 23px;
+  font-weight: bold;
+}
+.old-price {
+  color: #777;
+  text-decoration: line-through;
+}
+.booking {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #087fa5;
+  color: white;
+  border-radius: 25px;
+  padding: 15px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+label {
+  display: block;
+  text-align: start;
+  margin: 15px 0 5px;
+  font-weight: bold;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #9bcbd7;
+  border-radius: 10px;
+  background: white;
+  color: #06466b;
+  font: inherit;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+textarea {
+  min-height: 90px;
+}
+.total {
+  font-size: 26px;
+  font-weight: bold;
+  color: #087fa5;
+}
+.small {
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="switches" dir="ltr">
+    <button data-lang="uk" onclick="changeLang('uk')">UA</button>
+    <button data-lang="en" onclick="changeLang('en')">EN</button>
+    <button data-lang="ar" onclick="changeLang('ar')">AR</button>
+    <button data-lang="ru" onclick="changeLang('ru')">RU</button>
+  </div>
+
+  <div class="switches" dir="ltr">
+    <button data-currency="USD" onclick="changeCurrency('USD')">$ USD</button>
+    <button data-currency="EUR" onclick="changeCurrency('EUR')">€ EUR</button>
+  </div>
+
+  <h1 dir="ltr">DiveWithKuzmaa</h1>
+  <div class="slogan" dir="ltr">Scuba diving is fun!</div>
+</header>
+
+<main>
+  <p>SHARM EL SHEIKH · RED SEA</p>
+  <h2 data-text="welcome"></h2>
+
+  <img src="instructor.jpg.webp"
+       alt="Valentyna Kuzma"
+       class="instructor-photo">
+
+  <h3>Valentyna Kuzma</h3>
+  <p>PADI Open Water Scuba Instructor</p>
+
+  <div class="offer">
+    <div class="discount">10%</div>
+    <h2 data-text="offer"></h2>
+    <p data-text="terms"></p>
+  </div>
+
+  <section class="panel">
+    <h2 data-text="catalog"></h2>
+    <div id="catalog"></div>
+  </section>
+
+  <section class="panel" id="bookingForm">
+    <h2 data-text="booking"></h2>
+
+    <form id="form">
+
+      <label for="name" data-text="name"></label>
+      <input id="name" required autocomplete="name">
+
+      <label for="phone" data-text="phone"></label>
+      <input id="phone" type="tel" required autocomplete="tel">
+
+      <label for="hotel" data-text="hotel"></label>
+      <input id="hotel" required>
+
+      <label for="arrival" data-text="arrival"></label>
+      <input id="arrival" type="date" required>
+
+      <label for="departure" data-text="departure"></label>
+      <input id="departure" type="date" required>
+
+      <label for="participants" data-text="participants"></label>
+      <input id="participants" type="number" min="1" value="1" required>
+
+      <label for="level" data-text="level"></label>
+      <select id="level" required></select>
+
+      <label for="service" data-text="program"></label>
+      <select id="service" required></select>
+
+      <label for="diveDate" data-text="diveDate"></label>
+      <input id="diveDate" type="date">
+
+      <label for="equipment" data-text="equipment"></label>
+      <select id="equipment"></select>
+
+      <label for="comments" data-text="comments"></label>
+      <textarea id="comments"></textarea>
+
+      <div class="offer">
+        <p data-text="estimated"></p>
+        <div class="total" id="total"></div>
+        <p class="small" data-text="priceNote"></p>
+      </div>
+
+      <button type="submit" class="booking"
+              data-text="submit"></button>
+
+      <p class="small" data-text="demo"></p>
+
+      <div id="result" role="status"></div>
+    </form>
+  </section>
+</main>
+
+<footer> DiveWithKuzmaa © 2026 </footer>
+
+<script>
+let current = 'uk';
+let currency = 'EUR';
+const discount = 10;
+
+// INDEPENDENT PRICE LIST
+// null = price on request
+
+const services = [
+  {
+    id: 'intro',
+    name: 'Intro Dive',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'dsd',
+    name: 'PADI Discover Scuba Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'fun',
+    name: 'Fun Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'reactivate',
+    name: 'PADI ReActivate',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'owd',
+    name: 'PADI Open Water Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'aowd',
+    name: 'PADI Advanced Open Water Diver',
+    EUR: [300, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'rescue',
+    name: 'PADI Rescue Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'efr',
+    name: 'Emergency First Response',
+    EUR: [120, 65],
+    USD: [null, null]
+  },
+  {
+    id: 'dm',
+    name: 'PADI Divemaster',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'specialty',
+    name: 'PADI Specialties',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'bubble',
+    name: 'PADI Bubblemaker',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'seal',
+    name: 'PADI Seal Team',
+    EUR: [null, null],
+    USD: [null, null]
+  }
+];
+
+const translations = {
+  uk: {
+    welcome: 'Відкрий свій підводний світ',
+    offer: 'Знижка при онлайн-бронюванні',
+    terms: 'Знижка діє лише на послуги. Матеріали та сертифікати оплачуються окремо.',
+    catalog: 'Програми дайвінгу',
+    booking: 'Бронювання дайвінгу',
+    name: 'Ім’я та прізвище *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Назва готелю *',
+    arrival: 'Дата приїзду *',
+    departure: 'Дата від’їзду *',
+    participants: 'Кількість учасників *',
+    level: 'Рівень сертифікації *',
+    program: 'Оберіть програму *',
+    diveDate: 'Бажана дата занурення',
+    equipment: 'Оренда спорядження',
+    comments: 'Додаткові побажання',
+    estimated: 'Попередня вартість',
+    priceNote: 'Оренда та додаткові послуги уточнюються окремо.',
+    submit: 'Перевірити заявку',
+    demo: 'Тестова форма. Заявки поки не надсилаються.',
+    request: 'Ціна за запитом',
+    materials: 'Матеріали та сертифікат',
+    choose: 'Обрати',
+    beginner: 'Без сертифіката',
+    other: 'Інший рівень',
+    yes: 'Потрібна',
+    no: 'Не потрібна',
+    unsure: 'Потрібно уточнити',
+    success: 'Дані перевірено. Заявку ще не надіслано.',
+    dateError: 'Перевірте дати відпочинку та занурення.'
+  },
+  en: {
+    welcome: 'Discover your underwater world',
+    offer: 'Discount for online bookings',
+    terms: 'Discount applies to services only. Materials and certifications are charged separately.',
+    catalog: 'Diving programs',
+    booking: 'Book your dive',
+    name: 'Full name *',
+    phone: 'Phone / WhatsApp *',
+    hotel: 'Hotel name *',
+    arrival: 'Arrival date *',
+    departure: 'Departure date *',
+    participants: 'Number of participants *',
+    level: 'Certification level *',
+    program: 'Choose a program *',
+    diveDate: 'Preferred diving date',
+    equipment: 'Equipment rental',
+    comments: 'Additional requests',
+    estimated: 'Estimated price',
+    priceNote: 'Equipment rental and extras are confirmed separately.',
+    submit: 'Review booking',
+    demo: 'Test form. Bookings are not sent yet.',
+    request: 'Price on request',
+    materials: 'Materials and certification',
+    choose: 'Select',
+    beginner: 'Not certified',
+    other: 'Other level',
+    yes: 'Required',
+    no: 'Not required',
+    unsure: 'Not sure',
+    success: 'Details checked. Booking has not been sent.',
+    dateError: 'Please check your travel and diving dates.'
+  },
+  ar: {
+    welcome: 'اكتشف عالمك تحت الماء',
+    offer: 'خصم عند الحجز عبر الإنترنت',
+    terms: 'الخصم على الخدمات فقط. المواد التعليمية والشهادات تدفع بشكل منفصل.',
+    catalog: 'برامج الغوص',
+    booking: 'حجز الغوص',
+    name: 'الاسم الكامل *',
+    phone: 'الهاتف / واتساب *',
+    hotel: 'اسم الفندق *',
+    arrival: 'تاريخ الوصول *',
+    departure: 'تاريخ المغادرة *',
+    participants: 'عدد المشاركين *',
+    level: 'مستوى الشهادة *',
+    program: 'اختر البرنامج *',
+    diveDate: 'تاريخ الغوص المفضل',
+    equipment: 'استئجار المعدات',
+    comments: 'طلبات إضافية',
+    estimated: 'السعر التقديري',
+    priceNote: 'يتم تأكيد تكلفة المعدات والخدمات الإضافية بشكل منفصل.',
+    submit: 'مراجعة الحجز',
+    demo: 'نموذج تجريبي. لم يتم تفعيل إرسال الحجوزات.',
+    request: 'السعر عند الطلب',
+    materials: 'المواد التعليمية والشهادة',
+    choose: 'اختر',
+    beginner: 'بدون شهادة',
+    other: 'مستوى آخر',
+    yes: 'مطلوب',
+    no: 'غير مطلوب',
+    unsure: 'غير متأكد',
+    success: 'تم التحقق من البيانات. لم يتم إرسال الحجز.',
+    dateError: 'يرجى التحقق من تواريخ السفر والغوص.'
+  },
+  ru: {
+    welcome: 'Открой свой подводный мир',
+    offer: 'Скидка при онлайн-бронировании',
+    terms: 'Скидка действует только на услуги. Материалы и сертификаты оплачиваются отдельно.',
+    catalog: 'Программы дайвинга',
+    booking: 'Бронирование дайвинга',
+    name: 'Имя и фамилия *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Название отеля *',
+    arrival: 'Дата приезда *',
+    departure: 'Дата отъезда *',
+    participants: 'Количество участников *',
+    level: 'Уровень сертификации *',
+    program: 'Выберите программу *',
+    diveDate: 'Желаемая дата погружения',
+    equipment: 'Аренда снаряжения',
+    comments: 'Дополнительные пожелания',
+    estimated: 'Предварительная стоимость',
+    priceNote: 'Аренда и дополнительные услуги уточняются отдельно.',
+    submit: 'Проверить заявку',
+    demo: 'Тестовая форма. Заявки пока не отправляются.',
+    request: 'Цена по запросу',
+    materials: 'Материалы и сертификат',
+    choose: 'Выбрать',
+    beginner: 'Без сертификата',
+    other: 'Другой уровень',
+    yes: 'Необходима',
+    no: 'Не нужна',
+    unsure: 'Нужно уточнить',
+    success: 'Данные проверены. Заявка ещё не отправлена.',
+    dateError: 'Проверьте даты отдыха и погружения.'
+  }
+};
+
+function money(value) {
+  return (currency === 'EUR' ? '€' : '$') +
+    value.toFixed(2);
+}
+
+function renderCatalog() {
+  const t = translations[current];
+
+  document.getElementById('catalog').innerHTML =
+    services.map(s => {
+      const [price, materials] = s[currency];
+
+      let priceHTML = price === null
+        ? `<p class="price">${t.request}</p>`
+        : `<p class="old-price">${money(price)}</p>
+           <p class="price">${money(price * (1-discount/100))}</p>
+           <p>${t.materials}: ${
+             materials === null ? t.request : money(materials)
+           }</p>`;
+
+      return `
+        <div class="service">
+          <h3 dir="ltr">${s.name}</h3>
+          ${priceHTML}
+          <button class="booking"
+            onclick="chooseService('${s.id}')">
+            ${t.choose}
+          </button>
+        </div>`;
+    }).join('');
+}
+
+function fillSelect(id, options) {
+  const element = document.getElementById(id);
+  const previous = element.value;
+
+  element.replaceChildren();
+
+  options.forEach(([value, label]) => {
+    element.add(new Option(label, value));
+  });
+
+  if (options.some(o => o[0] === previous)) {
+    element.value = previous;
+  }
+}
+
+function renderForm() {
+  const t = translations[current];
+
+  fillSelect('service', [
+    ['', t.choose],
+    ...services.map(s => [s.id, s.name])
+  ]);
+
+  fillSelect('level', [
+    ['', t.choose],
+    ['beginner', t.beginner],
+    ['scuba', 'Scuba Diver'],
+    ['owd', 'Open Water Diver'],
+    ['aowd', 'Advanced Open Water Diver'],
+    ['rescue', 'Rescue Diver'],
+    ['dm', 'Divemaster'],
+    ['instructor', 'Instructor'],
+    ['other', t.other]
+  ]);
+
+  fillSelect('equipment', [
+    ['unsure', t.unsure],
+    ['yes', t.yes],
+    ['no', t.no]
+  ]);
+}
+
+function calculate() {
+  const id = document.getElementById('service').value;
+  const count = Number(
+    document.getElementById('participants').value
+  );
+  const service = services.find(s => s.id === id);
+  const total = document.getElementById('total');
+
+  if (!service || !Number.isInteger(count) || count < 1) {
+    total.textContent = '—';
+    return;
+  }
+
+  const [price, materials] = service[currency];
+
+  if (price === null || materials === null) {
+    total.textContent = translations[current].request;
+    return;
+  }
+
+  total.textContent = money(
+    (price * (1-discount/100) + materials) * count
+  );
+}
+
+function chooseService(id) {
+  document.getElementById('service').value = id;
+  calculate();
+
+  document.getElementById('bookingForm')
+    .scrollIntoView({behavior:'smooth'});
+}
+
+function changeLang(lang) {
+  current = lang;
+
+  document.documentElement.lang = lang;
+  document.documentElement.dir =
+    lang === 'ar' ? 'rtl' : 'ltr';
+
+  document.querySelectorAll('[data-text]')
+    .forEach(el => {
+      el.textContent =
+        translations[lang][el.dataset.text];
+    });
+
+  document.querySelectorAll('[data-lang]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.lang === lang
+      );
+    });
+
+  document.getElementById('result').textContent = '';
+  renderCatalog();
+  renderForm();
+  calculate();
+}
+
+function changeCurrency(value) {
+  currency = value;
+
+  document.querySelectorAll('[data-currency]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.currency === value
+      );
+    });
+
+  renderCatalog();
+  calculate();
+}
+
+document.getElementById('service')
+  .addEventListener('change', calculate);
+
+document.getElementById('participants')
+  .addEventListener('input', calculate);
+
+document.getElementById('form')
+  .addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const arrival = document.getElementById('arrival').value;
+    const departure = document.getElementById('departure').value;
+    const diveDate = document.getElementById('diveDate').value;
+    const result = document.getElementById('result');
+
+    if (departure < arrival ||
+        (diveDate && (diveDate < arrival || diveDate > departure))) {
+      result.textContent = translations[current].dateError;
+      return;
+    }
+
+    result.textContent = translations[current].success;
+  });
+
+changeLang('uk');
+changeCurrency('EUR');
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiveWithKuzmaa</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(160deg,#e8fbff,#92deeb,#168bb5);
+  min-height: 100vh;
+  color: #06466b;
+}
+header, footer {
+  text-align: center;
+  padding: 20px;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: clamp(30px,7vw,48px);
+  font-weight: normal;
+  margin-bottom: 8px;
+}
+.slogan {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 23px;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+}
+.switches {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.switches button {
+  border: 1px solid white;
+  background: #ffffff80;
+  color: #06466b;
+  border-radius: 20px;
+  padding: 10px 15px;
+}
+.switches button.active {
+  background: #087fa5;
+  color: white;
+}
+main {
+  max-width: 700px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+.instructor-photo {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 25px;
+  box-shadow: 0 8px 25px #06466b30;
+  margin: 15px auto;
+  display: block;
+}
+.offer, .panel {
+  background: #ffffffc9;
+  border-radius: 25px;
+  padding: 20px;
+  margin: 20px 0;
+}
+.discount {
+  font-size: 65px;
+  color: #087fa5;
+  font-weight: bold;
+}
+.service {
+  background: white;
+  border: 1px solid #b8dce5;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+  text-align: start;
+}
+.service h3 {
+  margin: 0 0 10px;
+}
+.service p {
+  margin: 7px 0;
+}
+.price {
+  color: #087fa5;
+  font-size: 23px;
+  font-weight: bold;
+}
+.old-price {
+  color: #777;
+  text-decoration: line-through;
+}
+.booking {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #087fa5;
+  color: white;
+  border-radius: 25px;
+  padding: 15px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+label {
+  display: block;
+  text-align: start;
+  margin: 15px 0 5px;
+  font-weight: bold;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #9bcbd7;
+  border-radius: 10px;
+  background: white;
+  color: #06466b;
+  font: inherit;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+textarea {
+  min-height: 90px;
+}
+.total {
+  font-size: 26px;
+  font-weight: bold;
+  color: #087fa5;
+}
+.small {
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="switches" dir="ltr">
+    <button data-lang="uk" onclick="changeLang('uk')">UA</button>
+    <button data-lang="en" onclick="changeLang('en')">EN</button>
+    <button data-lang="ar" onclick="changeLang('ar')">AR</button>
+    <button data-lang="ru" onclick="changeLang('ru')">RU</button>
+  </div>
+
+  <div class="switches" dir="ltr">
+    <button data-currency="USD" onclick="changeCurrency('USD')">$ USD</button>
+    <button data-currency="EUR" onclick="changeCurrency('EUR')">€ EUR</button>
+  </div>
+
+  <h1 dir="ltr">DiveWithKuzmaa</h1>
+  <div class="slogan" dir="ltr">Scuba diving is fun!</div>
+</header>
+
+<main>
+  <p>SHARM EL SHEIKH · RED SEA</p>
+  <h2 data-text="welcome"></h2>
+
+  <img src="instructor.jpg.webp"
+       alt="Valentyna Kuzma"
+       class="instructor-photo">
+
+  <h3>Valentyna Kuzma</h3>
+  <p>PADI Open Water Scuba Instructor</p>
+
+  <div class="offer">
+    <div class="discount">10%</div>
+    <h2 data-text="offer"></h2>
+    <p data-text="terms"></p>
+  </div>
+
+  <section class="panel">
+    <h2 data-text="catalog"></h2>
+    <div id="catalog"></div>
+  </section>
+
+  <section class="panel" id="bookingForm">
+    <h2 data-text="booking"></h2>
+
+    <form id="form">
+
+      <label for="name" data-text="name"></label>
+      <input id="name" required autocomplete="name">
+
+      <label for="phone" data-text="phone"></label>
+      <input id="phone" type="tel" required autocomplete="tel">
+
+      <label for="hotel" data-text="hotel"></label>
+      <input id="hotel" required>
+
+      <label for="arrival" data-text="arrival"></label>
+      <input id="arrival" type="date" required>
+
+      <label for="departure" data-text="departure"></label>
+      <input id="departure" type="date" required>
+
+      <label for="participants" data-text="participants"></label>
+      <input id="participants" type="number" min="1" value="1" required>
+
+      <label for="level" data-text="level"></label>
+      <select id="level" required></select>
+
+      <label for="service" data-text="program"></label>
+      <select id="service" required></select>
+
+      <label for="diveDate" data-text="diveDate"></label>
+      <input id="diveDate" type="date">
+
+      <label for="equipment" data-text="equipment"></label>
+      <select id="equipment"></select>
+
+      <label for="comments" data-text="comments"></label>
+      <textarea id="comments"></textarea>
+
+      <div class="offer">
+        <p data-text="estimated"></p>
+        <div class="total" id="total"></div>
+        <p class="small" data-text="priceNote"></p>
+      </div>
+
+      <button type="submit" class="booking"
+              data-text="submit"></button>
+
+      <p class="small" data-text="demo"></p>
+
+      <div id="result" role="status"></div>
+    </form>
+  </section>
+</main>
+
+<footer> DiveWithKuzmaa © 2026 </footer>
+
+<script>
+let current = 'uk';
+let currency = 'EUR';
+const discount = 10;
+
+// INDEPENDENT PRICE LIST
+// null = price on request
+
+const services = [
+  {
+    id: 'intro',
+    name: 'Intro Dive',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'dsd',
+    name: 'PADI Discover Scuba Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'fun',
+    name: 'Fun Diving',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'reactivate',
+    name: 'PADI ReActivate',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'owd',
+    name: 'PADI Open Water Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'aowd',
+    name: 'PADI Advanced Open Water Diver',
+    EUR: [300, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'rescue',
+    name: 'PADI Rescue Diver',
+    EUR: [350, 100],
+    USD: [null, null]
+  },
+  {
+    id: 'efr',
+    name: 'Emergency First Response',
+    EUR: [120, 65],
+    USD: [null, null]
+  },
+  {
+    id: 'dm',
+    name: 'PADI Divemaster',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'specialty',
+    name: 'PADI Specialties',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'bubble',
+    name: 'PADI Bubblemaker',
+    EUR: [null, null],
+    USD: [null, null]
+  },
+  {
+    id: 'seal',
+    name: 'PADI Seal Team',
+    EUR: [null, null],
+    USD: [null, null]
+  }
+];
+
+const translations = {
+  uk: {
+    welcome: 'Відкрий свій підводний світ',
+    offer: 'Знижка при онлайн-бронюванні',
+    terms: 'Знижка діє лише на послуги. Матеріали та сертифікати оплачуються окремо.',
+    catalog: 'Програми дайвінгу',
+    booking: 'Бронювання дайвінгу',
+    name: 'Ім’я та прізвище *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Назва готелю *',
+    arrival: 'Дата приїзду *',
+    departure: 'Дата від’їзду *',
+    participants: 'Кількість учасників *',
+    level: 'Рівень сертифікації *',
+    program: 'Оберіть програму *',
+    diveDate: 'Бажана дата занурення',
+    equipment: 'Оренда спорядження',
+    comments: 'Додаткові побажання',
+    estimated: 'Попередня вартість',
+    priceNote: 'Оренда та додаткові послуги уточнюються окремо.',
+    submit: 'Перевірити заявку',
+    demo: 'Тестова форма. Заявки поки не надсилаються.',
+    request: 'Ціна за запитом',
+    materials: 'Матеріали та сертифікат',
+    choose: 'Обрати',
+    beginner: 'Без сертифіката',
+    other: 'Інший рівень',
+    yes: 'Потрібна',
+    no: 'Не потрібна',
+    unsure: 'Потрібно уточнити',
+    success: 'Дані перевірено. Заявку ще не надіслано.',
+    dateError: 'Перевірте дати відпочинку та занурення.'
+  },
+  en: {
+    welcome: 'Discover your underwater world',
+    offer: 'Discount for online bookings',
+    terms: 'Discount applies to services only. Materials and certifications are charged separately.',
+    catalog: 'Diving programs',
+    booking: 'Book your dive',
+    name: 'Full name *',
+    phone: 'Phone / WhatsApp *',
+    hotel: 'Hotel name *',
+    arrival: 'Arrival date *',
+    departure: 'Departure date *',
+    participants: 'Number of participants *',
+    level: 'Certification level *',
+    program: 'Choose a program *',
+    diveDate: 'Preferred diving date',
+    equipment: 'Equipment rental',
+    comments: 'Additional requests',
+    estimated: 'Estimated price',
+    priceNote: 'Equipment rental and extras are confirmed separately.',
+    submit: 'Review booking',
+    demo: 'Test form. Bookings are not sent yet.',
+    request: 'Price on request',
+    materials: 'Materials and certification',
+    choose: 'Select',
+    beginner: 'Not certified',
+    other: 'Other level',
+    yes: 'Required',
+    no: 'Not required',
+    unsure: 'Not sure',
+    success: 'Details checked. Booking has not been sent.',
+    dateError: 'Please check your travel and diving dates.'
+  },
+  ar: {
+    welcome: 'اكتشف عالمك تحت الماء',
+    offer: 'خصم عند الحجز عبر الإنترنت',
+    terms: 'الخصم على الخدمات فقط. المواد التعليمية والشهادات تدفع بشكل منفصل.',
+    catalog: 'برامج الغوص',
+    booking: 'حجز الغوص',
+    name: 'الاسم الكامل *',
+    phone: 'الهاتف / واتساب *',
+    hotel: 'اسم الفندق *',
+    arrival: 'تاريخ الوصول *',
+    departure: 'تاريخ المغادرة *',
+    participants: 'عدد المشاركين *',
+    level: 'مستوى الشهادة *',
+    program: 'اختر البرنامج *',
+    diveDate: 'تاريخ الغوص المفضل',
+    equipment: 'استئجار المعدات',
+    comments: 'طلبات إضافية',
+    estimated: 'السعر التقديري',
+    priceNote: 'يتم تأكيد تكلفة المعدات والخدمات الإضافية بشكل منفصل.',
+    submit: 'مراجعة الحجز',
+    demo: 'نموذج تجريبي. لم يتم تفعيل إرسال الحجوزات.',
+    request: 'السعر عند الطلب',
+    materials: 'المواد التعليمية والشهادة',
+    choose: 'اختر',
+    beginner: 'بدون شهادة',
+    other: 'مستوى آخر',
+    yes: 'مطلوب',
+    no: 'غير مطلوب',
+    unsure: 'غير متأكد',
+    success: 'تم التحقق من البيانات. لم يتم إرسال الحجز.',
+    dateError: 'يرجى التحقق من تواريخ السفر والغوص.'
+  },
+  ru: {
+    welcome: 'Открой свой подводный мир',
+    offer: 'Скидка при онлайн-бронировании',
+    terms: 'Скидка действует только на услуги. Материалы и сертификаты оплачиваются отдельно.',
+    catalog: 'Программы дайвинга',
+    booking: 'Бронирование дайвинга',
+    name: 'Имя и фамилия *',
+    phone: 'Телефон / WhatsApp *',
+    hotel: 'Название отеля *',
+    arrival: 'Дата приезда *',
+    departure: 'Дата отъезда *',
+    participants: 'Количество участников *',
+    level: 'Уровень сертификации *',
+    program: 'Выберите программу *',
+    diveDate: 'Желаемая дата погружения',
+    equipment: 'Аренда снаряжения',
+    comments: 'Дополнительные пожелания',
+    estimated: 'Предварительная стоимость',
+    priceNote: 'Аренда и дополнительные услуги уточняются отдельно.',
+    submit: 'Проверить заявку',
+    demo: 'Тестовая форма. Заявки пока не отправляются.',
+    request: 'Цена по запросу',
+    materials: 'Материалы и сертификат',
+    choose: 'Выбрать',
+    beginner: 'Без сертификата',
+    other: 'Другой уровень',
+    yes: 'Необходима',
+    no: 'Не нужна',
+    unsure: 'Нужно уточнить',
+    success: 'Данные проверены. Заявка ещё не отправлена.',
+    dateError: 'Проверьте даты отдыха и погружения.'
+  }
+};
+
+function money(value) {
+  return (currency === 'EUR' ? '€' : '$') +
+    value.toFixed(2);
+}
+
+function renderCatalog() {
+  const t = translations[current];
+
+  document.getElementById('catalog').innerHTML =
+    services.map(s => {
+      const [price, materials] = s[currency];
+
+      let priceHTML = price === null
+        ? `<p class="price">${t.request}</p>`
+        : `<p class="old-price">${money(price)}</p>
+           <p class="price">${money(price * (1-discount/100))}</p>
+           <p>${t.materials}: ${
+             materials === null ? t.request : money(materials)
+           }</p>`;
+
+      return `
+        <div class="service">
+          <h3 dir="ltr">${s.name}</h3>
+          ${priceHTML}
+          <button class="booking"
+            onclick="chooseService('${s.id}')">
+            ${t.choose}
+          </button>
+        </div>`;
+    }).join('');
+}
+
+function fillSelect(id, options) {
+  const element = document.getElementById(id);
+  const previous = element.value;
+
+  element.replaceChildren();
+
+  options.forEach(([value, label]) => {
+    element.add(new Option(label, value));
+  });
+
+  if (options.some(o => o[0] === previous)) {
+    element.value = previous;
+  }
+}
+
+function renderForm() {
+  const t = translations[current];
+
+  fillSelect('service', [
+    ['', t.choose],
+    ...services.map(s => [s.id, s.name])
+  ]);
+
+  fillSelect('level', [
+    ['', t.choose],
+    ['beginner', t.beginner],
+    ['scuba', 'Scuba Diver'],
+    ['owd', 'Open Water Diver'],
+    ['aowd', 'Advanced Open Water Diver'],
+    ['rescue', 'Rescue Diver'],
+    ['dm', 'Divemaster'],
+    ['instructor', 'Instructor'],
+    ['other', t.other]
+  ]);
+
+  fillSelect('equipment', [
+    ['unsure', t.unsure],
+    ['yes', t.yes],
+    ['no', t.no]
+  ]);
+}
+
+function calculate() {
+  const id = document.getElementById('service').value;
+  const count = Number(
+    document.getElementById('participants').value
+  );
+  const service = services.find(s => s.id === id);
+  const total = document.getElementById('total');
+
+  if (!service || !Number.isInteger(count) || count < 1) {
+    total.textContent = '—';
+    return;
+  }
+
+  const [price, materials] = service[currency];
+
+  if (price === null || materials === null) {
+    total.textContent = translations[current].request;
+    return;
+  }
+
+  total.textContent = money(
+    (price * (1-discount/100) + materials) * count
+  );
+}
+
+function chooseService(id) {
+  document.getElementById('service').value = id;
+  calculate();
+
+  document.getElementById('bookingForm')
+    .scrollIntoView({behavior:'smooth'});
+}
+
+function changeLang(lang) {
+  current = lang;
+
+  document.documentElement.lang = lang;
+  document.documentElement.dir =
+    lang === 'ar' ? 'rtl' : 'ltr';
+
+  document.querySelectorAll('[data-text]')
+    .forEach(el => {
+      el.textContent =
+        translations[lang][el.dataset.text];
+    });
+
+  document.querySelectorAll('[data-lang]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.lang === lang
+      );
+    });
+
+  document.getElementById('result').textContent = '';
+  renderCatalog();
+  renderForm();
+  calculate();
+}
+
+function changeCurrency(value) {
+  currency = value;
+
+  document.querySelectorAll('[data-currency]')
+    .forEach(el => {
+      el.classList.toggle(
+        'active', el.dataset.currency === value
+      );
+    });
+
+  renderCatalog();
+  calculate();
+}
+
+document.getElementById('service')
+  .addEventListener('change', calculate);
+
+document.getElementById('participants')
+  .addEventListener('input', calculate);
+
+document.getElementById('form')
+  .addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const arrival = document.getElementById('arrival').value;
+    const departure = document.getElementById('departure').value;
+    const diveDate = document.getElementById('diveDate').value;
+    const result = document.getElementById('result');
+
+    if (departure < arrival ||
+        (diveDate && (diveDate < arrival || diveDate > departure))) {
+      result.textContent = translations[current].dateError;
+      return;
+    }
+
+    result.textContent = translations[current].success;
+  });
+
+changeLang('uk');
+changeCurrency('EUR');
+</script>
+</body>
+</html>
