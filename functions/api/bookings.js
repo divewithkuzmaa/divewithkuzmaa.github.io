@@ -1,3 +1,4 @@
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -155,13 +156,83 @@ export async function onRequestPost(context) {
       )
     ]);
 
+    const bookingId = results[1].meta.last_row_id;
+
+    let emailStatus = "not_configured";
+
+    try {
+      if (env.RESEND_API_KEY && env.NOTIFICATION_EMAIL) {
+
+        const message = [
+          "DiveWithKuzmaa",
+          "",
+          "Новая заявка №" + bookingId,
+          "",
+          "Клиент: " + name,
+          "Телефон / WhatsApp: " + phone,
+          "Отель: " + hotel,
+          "Дата приезда: " + arrival,
+          "Дата отъезда: " + departure,
+          "Дата погружения: " + diveDate,
+          "Программа: " + service.name_en,
+          "Участников: " + participants,
+          "Сертификация: " + level,
+          "Язык: " + language,
+          "Снаряжение: " + equipment,
+          "Скидка: " + (discountCents / 100).toFixed(2) + " " + currency,
+          "Итого: " + (totalCents / 100).toFixed(2) + " " + currency,
+          "Комментарий: " + comments,
+          "",
+          "Статус: ожидает подтверждения"
+        ].join("\n");
+
+        const emailResponse = await fetch(
+          "https://api.resend.com/emails",
+          {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + env.RESEND_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              from: "DiveWithKuzmaa <onboarding@resend.dev>",
+              to: [env.NOTIFICATION_EMAIL],
+              subject: "DiveWithKuzmaa — новая заявка №" + bookingId,
+              text: message
+            }),
+            signal: AbortSignal.timeout(8000)
+          }
+        );
+
+        emailStatus = emailResponse.ok
+          ? "accepted"
+          : "failed";
+
+        if (!emailResponse.ok) {
+          console.error(
+            "Email notification failed",
+            bookingId,
+            emailResponse.status
+          );
+        }
+      }
+    } catch (emailError) {
+      emailStatus = "failed";
+      console.error(
+        "Email notification error",
+        bookingId,
+        emailError.name
+      );
+    }
+
     return reply({
       success: true,
-      booking_id: results[1].meta.last_row_id,
+      booking_id: bookingId,
       status: "pending",
       currency,
       total_cents: totalCents,
-      discount_cents: discountCents
+      discount_cents: discountCents,
+      email_status: emailStatus
     }, 201);
 
   } catch (error) {
