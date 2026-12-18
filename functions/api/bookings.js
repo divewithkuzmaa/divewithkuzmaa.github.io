@@ -11,7 +11,7 @@ export async function onRequestPost(context) {
   try {
     if (env.BOOKINGS_TEST_ENABLED !== "true") {
       return reply({
-        success: true,
+        success: false,
         error: "Bookings are not open yet"
       }, 503);
     }
