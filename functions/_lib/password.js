@@ -1,8 +1,9 @@
 const encoder = new TextEncoder();
 
-const ITERATIONS = 600000;
+const ITERATIONS = 100000;
 const SALT_BYTES = 32;
 const HASH_BITS = 256;
+const ALGORITHM = "pbkdf2-sha256-hmac-v2";
 
 function toHex(bytes) {
     return Array.from(new Uint8Array(bytes))
@@ -18,10 +19,35 @@ function fromHex(hex) {
     );
 }
 
-async function deriveHash(password, salt) {
+async function deriveHash(password, salt, pepper) {
+    if (
+        typeof pepper !== "string" ||
+        !/^[a-f0-9]{64}$/.test(pepper)
+    ) {
+        throw new Error("Invalid pepper configuration");
+    }
+
+    const hmacKey = await crypto.subtle.importKey(
+        "raw",
+        fromHex(pepper),
+        {
+            name: "HMAC",
+            hash: "SHA-256"
+        },
+        false,
+        ["sign"]
+    );
+
+    const protectedPassword =
+        await crypto.subtle.sign(
+            "HMAC",
+            hmacKey,
+            encoder.encode(password)
+        );
+
     const key = await crypto.subtle.importKey(
         "raw",
-        encoder.encode(password),
+        protectedPassword,
         "PBKDF2",
         false,
         ["deriveBits"]
@@ -39,7 +65,7 @@ async function deriveHash(password, salt) {
     );
 }
 
-export async function hashPassword(password) {
+export async function hashPassword(password, pepper) {
     if (
         typeof password !== "string" ||
         password.length < 15 ||
@@ -52,19 +78,28 @@ export async function hashPassword(password) {
         new Uint8Array(SALT_BYTES)
     );
 
-    const hash = await deriveHash(password, salt);
+    const hash = await deriveHash(
+        password,
+        salt,
+        pepper
+    );
 
     return [
-        "pbkdf2-sha256",
+        ALGORITHM,
         ITERATIONS,
         toHex(salt),
         toHex(hash)
     ].join("$");
 }
 
-export async function verifyPassword(password, stored) {
+export async function verifyPassword(
+    password,
+    stored,
+    pepper
+) {
     if (
         typeof password !== "string" ||
+        password.length < 1 ||
         password.length > 128 ||
         typeof stored !== "string"
     ) {
@@ -78,7 +113,7 @@ export async function verifyPassword(password, stored) {
     const [algorithm, iterations, salt, hash] = parts;
 
     if (
-        algorithm !== "pbkdf2-sha256" ||
+        algorithm !== ALGORITHM ||
         iterations !== String(ITERATIONS) ||
         !/^[a-f0-9]{64}$/.test(salt) ||
         !/^[a-f0-9]{64}$/.test(hash)
@@ -87,7 +122,11 @@ export async function verifyPassword(password, stored) {
     }
 
     const actual = new Uint8Array(
-        await deriveHash(password, fromHex(salt))
+        await deriveHash(
+            password,
+            fromHex(salt),
+            pepper
+        )
     );
 
     const expected = fromHex(hash);
