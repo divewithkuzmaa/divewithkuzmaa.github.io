@@ -15,8 +15,8 @@ import {
 } from "../../_lib/rate-limit.js";
 
 const DUMMY_HASH = [
-    "pbkdf2-sha256",
-    "600000",
+    "pbkdf2-sha256-hmac-v2",
+    "100000",
     "0".repeat(64),
     "0".repeat(64)
 ].join("$");
@@ -24,11 +24,9 @@ const DUMMY_HASH = [
 export async function onRequestPost(context) {
     const { request, env } = context;
 
-    let stage = "start";
+    let stage = "initialization";
 
     try {
-        stage = "origin_check";
-
         const origin = request.headers.get("Origin");
 
         if (origin !== new URL(request.url).origin) {
@@ -38,19 +36,17 @@ export async function onRequestPost(context) {
             }, 403);
         }
 
-        stage = "content_type";
-
         const contentType =
             request.headers.get("Content-Type") || "";
 
-        if (!contentType.toLowerCase().startsWith("application/json")) {
+        if (!contentType.toLowerCase().startsWith(
+            "application/json"
+        )) {
             return json({
                 success: false,
                 error: "Invalid content type"
             }, 415);
         }
-
-        stage = "request_body";
 
         const raw = await request.text();
 
@@ -98,9 +94,11 @@ export async function onRequestPost(context) {
             }, 400);
         }
 
-        stage = "ip_check";
+        stage = "rate_limit";
 
-        const ip = request.headers.get("CF-Connecting-IP");
+        const ip = request.headers.get(
+            "CF-Connecting-IP"
+        );
 
         if (!ip) {
             return json({
@@ -109,12 +107,8 @@ export async function onRequestPost(context) {
             }, 403);
         }
 
-        stage = "identifier_hashing";
-
         const ipHash = await sha256(ip);
         const accountHash = await sha256(email);
-
-        stage = "rate_limit";
 
         const rate = await checkLoginRateLimit(
             env.DB,
@@ -137,7 +131,7 @@ export async function onRequestPost(context) {
             });
         }
 
-        stage = "database_user_lookup";
+        stage = "user_lookup";
 
         const user = await env.DB.prepare(`
             SELECT id, email, password_hash, is_active
@@ -148,27 +142,45 @@ export async function onRequestPost(context) {
 
         stage = "password_verification";
 
+        const pepper = env.ADMIN_PASSWORD_PEPPER;
+
+        if (
+            typeof pepper !== "string" ||
+            !/^[a-f0-9]{64}$/.test(pepper)
+        ) {
+            throw new Error("Invalid pepper configuration");
+        }
+
+        const stored = user?.password_hash;
+
+        const compatible =
+            typeof stored === "string" &&
+            /^pbkdf2-sha256-hmac-v2\$100000\$[a-f0-9]{64}\$[a-f0-9]{64}$/.test(stored);
+
         const valid = await verifyPassword(
             password,
-            user?.password_hash || DUMMY_HASH
+            compatible ? stored : DUMMY_HASH,
+            pepper
         );
 
-        if (!user || user.is_active !== 1 || !valid) {
+        if (
+            !user ||
+            user.is_active !== 1 ||
+            !compatible ||
+            !valid
+        ) {
             return json({
                 success: false,
                 error: "Invalid credentials"
             }, 401);
         }
 
-        stage = "session_token";
+        stage = "session_creation";
 
         const token = randomToken();
         const tokenHash = await sha256(token);
-
         const now = Math.floor(Date.now() / 1000);
         const expiresAt = now + SESSION_TTL;
-
-        stage = "session_insert";
 
         await env.DB.prepare(`
             INSERT INTO admin_sessions (
@@ -187,8 +199,6 @@ export async function onRequestPost(context) {
             now
         ).run();
 
-        stage = "session_response";
-
         return Response.json({
             success: true,
             user: {
@@ -206,13 +216,9 @@ export async function onRequestPost(context) {
         });
 
     } catch (error) {
-
         console.error("ADMIN_LOGIN_FAILURE", {
             stage,
-            errorType:
-                error instanceof Error
-                    ? error.name
-                    : "UnknownError"
+            errorType: error?.name || "Error"
         });
 
         return json({
