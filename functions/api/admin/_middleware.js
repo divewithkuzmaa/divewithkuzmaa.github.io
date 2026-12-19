@@ -1,16 +1,20 @@
+import {
+    json
+} from "../../_lib/auth.js";
+
 export async function onRequest(context) {
-    return new Response(
-        JSON.stringify({
-            success: false,
-            error: "Access denied"
-        }),
-        {
-            status: 403,
-            headers: {
-                "Content-Type": "application/json; charset=utf-8",
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff"
-            }
-        }
-    );
+    const { request } = context;
+    const url = new URL(request.url);
+
+    if (
+        url.pathname === "/api/admin/login" &&
+        request.method === "POST"
+    ) {
+        return context.next();
+    }
+
+    return json({
+        success: false,
+        error: "Access denied"
+    }, 403);
 }
