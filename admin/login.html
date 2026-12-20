@@ -1,1 +1,175 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiveWithKuzmaa — Admin</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #063b55, #159ba5);
+    font-family: Arial, sans-serif;
+    padding: 20px;
+}
+.panel {
+    background: white;
+    padding: 32px;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 15px 45px #0003;
+}
+h1 {
+    color: #07546b;
+    font-size: 27px;
+    text-align: center;
+}
+.subtitle {
+    text-align: center;
+    color: #64748b;
+    margin-bottom: 28px;
+}
+label {
+    display: block;
+    margin: 16px 0 8px;
+    font-weight: bold;
+}
+input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #aabcc5;
+    border-radius: 9px;
+    font-size: 16px;
+}
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 24px;
+    border: 0;
+    border-radius: 9px;
+    background: #087e8b;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+}
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+#message {
+    text-align: center;
+    margin-top: 20px;
+    overflow-wrap: anywhere;
+}
+.footer {
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 25px;
+}
+</style>
+</head>
+<body>
+
+<main class="panel">
+    <h1>DiveWithKuzmaa</h1>
+    <p class="subtitle">Панель администратора</p>
+
+    <form id="loginForm">
+        <label for="email">Email</label>
+        <input
+            id="email"
+            type="email"
+            autocomplete="username"
+            maxlength="254"
+            required
+        >
+
+        <label for="password">Пароль</label>
+        <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+        >
+
+        <button id="loginButton" type="submit">
+            Войти
+        </button>
+    </form>
+
+    <div id="message" role="status" aria-live="polite"></div>
+
+    <div class="footer">
+        Diving in Your Hands
+    </div>
+</main>
+
+<script>
+const form = document.getElementById("loginForm");
+const button = document.getElementById("loginButton");
+const message = document.getElementById("message");
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    button.disabled = true;
+    message.style.color = "#64748b";
+    message.textContent = "Проверка данных...";
+
+    try {
+        const response = await fetch("/api/admin/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email: document.getElementById("email").value.trim(),
+                password: document.getElementById("password").value
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success === true) {
+            message.style.color = "green";
+            message.textContent = "Авторизация успешна!";
+            form.reset();
+            return;
+        }
+
+        message.style.color = "red";
+
+        if (response.status === 429) {
+            message.textContent =
+                "Слишком много попыток. Попробуйте позже.";
+        } else if (response.status === 401) {
+            message.textContent =
+                "Неверный email или пароль.";
+        } else {
+            message.textContent =
+                "Ошибка авторизации. Код: " + response.status;
+        }
+
+    } catch (error) {
+        message.style.color = "red";
+        message.textContent = "Ошибка соединения с сервером.";
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>
+
