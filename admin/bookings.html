@@ -1,25 +1,32 @@
- 
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Бронирования — DiveWithKuzmaa</title>
+
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #eef5f6;
   color: #183b46;
 }
+
 header {
   background: #176b7b;
   color: white;
   padding: 22px;
 }
+
 header h1 { margin: 0 0 8px; }
+
 main { padding: 24px; }
+
 button, .back {
   display: inline-block;
   background: #176b7b;
@@ -31,12 +38,19 @@ button, .back {
   cursor: pointer;
   font-size: 15px;
 }
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 20px;
 }
+
 .summary {
   background: white;
   padding: 20px;
@@ -44,38 +58,123 @@ button, .back {
   margin-bottom: 20px;
   font-size: 20px;
 }
+
+.message {
+  margin-bottom: 16px;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.message:empty {
+  display: none;
+}
+
+.message.success {
+  background: #d9f2e5;
+  color: #146a43;
+}
+
+.message.error {
+  background: #fbe4e4;
+  color: #9e3030;
+}
+
 .table-wrap {
   overflow-x: auto;
   background: white;
   border-radius: 12px;
 }
+
 table {
   width: 100%;
   border-collapse: collapse;
   white-space: nowrap;
 }
+
 th, td {
   padding: 14px;
   text-align: left;
   border-bottom: 1px solid #dce8eb;
 }
+
 th {
   background: #176b7b;
   color: white;
 }
-tr:hover { background: #f0f8fa; }
-.status {
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: #fff0c2;
+
+tr:hover {
+  background: #f0f8fa;
 }
+
+.status {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.status-pending {
+  background: #fff0c2;
+  color: #795b12;
+}
+
+.status-confirmed {
+  background: #d9f2e5;
+  color: #146a43;
+}
+
+.status-completed {
+  background: #dbeafa;
+  color: #285783;
+}
+
+.status-cancelled,
+.status-rejected {
+  background: #fbe4e4;
+  color: #9e3030;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-button {
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+.confirm-button {
+  background: #16834e;
+}
+
+.cancel-button {
+  background: #b83b3b;
+}
+
+.complete-button {
+  background: #2866a5;
+}
+
 footer {
   text-align: center;
   padding: 30px;
   color: #54727a;
 }
+
+@media (max-width: 600px) {
+  main {
+    padding: 12px;
+  }
+
+  header {
+    padding: 18px;
+  }
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -89,6 +188,7 @@ footer {
   <a class="back" href="/admin/">
     Назад в кабинет
   </a>
+
   <button id="refresh">
     Обновить
   </button>
@@ -97,6 +197,11 @@ footer {
 <div class="summary" id="summary">
   Загрузка бронирований...
 </div>
+
+<div id="message"
+     class="message"
+     role="status"
+     aria-live="polite"></div>
 
 <div class="table-wrap">
 <table>
@@ -115,9 +220,12 @@ footer {
   <th>Скидка</th>
   <th>Стоимость</th>
   <th>Статус</th>
+  <th>Управление</th>
 </tr>
 </thead>
+
 <tbody id="bookings"></tbody>
+
 </table>
 </div>
 
@@ -126,6 +234,7 @@ footer {
 <footer>Diving in Your Hands</footer>
 
 <script>
+
 const statuses = {
   pending: "Ожидает подтверждения",
   confirmed: "Подтверждено",
@@ -134,6 +243,8 @@ const statuses = {
   rejected: "Отклонено"
 };
 
+let busy = false;
+
 function money(cents, currency) {
   return new Intl.NumberFormat("ru-RU", {
     style: "currency",
@@ -141,18 +252,56 @@ function money(cents, currency) {
   }).format(Number(cents || 0) / 100);
 }
 
-async function loadBookings() {
-  const summary = document.getElementById("summary");
-  const tbody = document.getElementById("bookings");
+function showMessage(text, type) {
+  const message = document.getElementById("message");
 
-  tbody.replaceChildren();
-  summary.textContent = "Загрузка бронирований...";
+  message.textContent = text;
+  message.className = "message " + type;
+}
+
+function setBusy(value) {
+  busy = value;
+
+  document.querySelectorAll("button")
+    .forEach(button => {
+      button.disabled = value;
+    });
+}
+
+async function updateStatus(bookingId, newStatus) {
+
+  if (busy) return;
+
+  const approved = window.confirm(
+    "Изменить статус бронирования №" +
+    bookingId +
+    " на «" +
+    statuses[newStatus] +
+    "»?"
+  );
+
+  if (!approved) return;
+
+  setBusy(true);
+  showMessage("", "");
 
   try {
-    const response = await fetch("/api/admin/bookings", {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+
+    const response = await fetch(
+      "/api/admin/bookings",
+      {
+        method: "PATCH",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          booking_id: bookingId,
+          status: newStatus
+        })
+      }
+    );
 
     if (response.status === 401) {
       location.replace("/admin/login.html");
@@ -160,7 +309,106 @@ async function loadBookings() {
     }
 
     if (response.status === 403) {
-      summary.textContent = "Недостаточно прав доступа";
+      showMessage(
+        "Недостаточно прав для изменения заявки.",
+        "error"
+      );
+      return;
+    }
+
+    if (response.status === 409) {
+      await loadBookings();
+
+      showMessage(
+        "Статус уже изменён или переход недоступен. Проверьте таблицу.",
+        "error"
+      );
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Update failed");
+    }
+
+    const data = await response.json();
+
+    if (!data.success) {
+      throw new Error("Update failed");
+    }
+
+    await loadBookings();
+
+    showMessage(
+      "Бронирование №" +
+      bookingId +
+      ": статус изменён на «" +
+      statuses[newStatus] +
+      "».",
+      "success"
+    );
+
+  } catch (error) {
+
+    await loadBookings();
+
+    showMessage(
+      "Не удалось подтвердить изменение. Проверьте текущий статус заявки.",
+      "error"
+    );
+
+  } finally {
+    setBusy(false);
+  }
+}
+
+function createActionButton(
+  label,
+  className,
+  bookingId,
+  newStatus
+) {
+
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.textContent = label;
+  button.className = "action-button " + className;
+  button.disabled = busy;
+
+  button.addEventListener("click", () => {
+    updateStatus(bookingId, newStatus);
+  });
+
+  return button;
+}
+
+async function loadBookings() {
+
+  const summary = document.getElementById("summary");
+  const tbody = document.getElementById("bookings");
+
+  tbody.replaceChildren();
+
+  summary.textContent = "Загрузка бронирований...";
+
+  try {
+
+    const response = await fetch(
+      "/api/admin/bookings",
+      {
+        credentials: "same-origin",
+        cache: "no-store"
+      }
+    );
+
+    if (response.status === 401) {
+      location.replace("/admin/login.html");
+      return;
+    }
+
+    if (response.status === 403) {
+      summary.textContent =
+        "Недостаточно прав доступа";
       return;
     }
 
@@ -170,14 +418,19 @@ async function loadBookings() {
 
     const data = await response.json();
 
-    if (!data.success || !Array.isArray(data.bookings)) {
+    if (
+      !data.success ||
+      !Array.isArray(data.bookings)
+    ) {
       throw new Error("Invalid response");
     }
 
     summary.textContent =
-      "Загружено бронирований: " + data.bookings.length;
+      "Загружено бронирований: " +
+      data.bookings.length;
 
     for (const b of data.bookings) {
+
       const row = document.createElement("tr");
 
       const values = [
@@ -192,35 +445,131 @@ async function loadBookings() {
         b.service_name,
         b.participants,
         money(b.discount_cents, b.currency),
-        money(b.total_cents, b.currency),
-        statuses[b.status] || b.status
+        money(b.total_cents, b.currency)
       ];
 
-      values.forEach((value, index) => {
-        const cell = document.createElement("td");
-        cell.textContent = value ?? "—";
+      values.forEach(value => {
 
-        if (index === 12) {
-          cell.className = "status";
-        }
+        const cell = document.createElement("td");
+
+        cell.textContent = value ?? "—";
 
         row.appendChild(cell);
       });
+
+      const statusCell =
+        document.createElement("td");
+
+      const statusLabel =
+        document.createElement("span");
+
+      statusLabel.className = "status";
+
+      if (
+        Object.prototype.hasOwnProperty.call(
+          statuses,
+          b.status
+        )
+      ) {
+        statusLabel.classList.add(
+          "status-" + b.status
+        );
+      }
+
+      statusLabel.textContent =
+        statuses[b.status] || b.status || "—";
+
+      statusCell.appendChild(statusLabel);
+      row.appendChild(statusCell);
+
+      const actionCell =
+        document.createElement("td");
+
+      const actions =
+        document.createElement("div");
+
+      actions.className = "actions";
+
+      if (b.status === "pending") {
+
+        actions.appendChild(
+          createActionButton(
+            "Подтвердить",
+            "confirm-button",
+            b.booking_id,
+            "confirmed"
+          )
+        );
+
+        actions.appendChild(
+          createActionButton(
+            "Отменить",
+            "cancel-button",
+            b.booking_id,
+            "cancelled"
+          )
+        );
+
+      } else if (b.status === "confirmed") {
+
+        actions.appendChild(
+          createActionButton(
+            "Выполнено",
+            "complete-button",
+            b.booking_id,
+            "completed"
+          )
+        );
+
+        actions.appendChild(
+          createActionButton(
+            "Отменить",
+            "cancel-button",
+            b.booking_id,
+            "cancelled"
+          )
+        );
+
+      } else {
+
+        actions.textContent = "—";
+
+      }
+
+      actionCell.appendChild(actions);
+      row.appendChild(actionCell);
 
       tbody.appendChild(row);
     }
 
   } catch (error) {
+
     tbody.replaceChildren();
+
     summary.textContent =
       "Не удалось загрузить бронирования. Попробуйте обновить.";
+
+  }
+}
+
+async function refreshBookings() {
+  if (busy) return;
+
+  setBusy(true);
+
+  try {
+    showMessage("", "");
+    await loadBookings();
+  } finally {
+    setBusy(false);
   }
 }
 
 document.getElementById("refresh")
-  .addEventListener("click", loadBookings);
+  .addEventListener("click", refreshBookings);
 
-loadBookings();
+refreshBookings();
+
 </script>
 
 </body>
