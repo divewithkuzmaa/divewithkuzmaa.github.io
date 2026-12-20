@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -172,6 +171,10 @@ footer {
     padding: 18px;
   }
 }
+dialog { border: 0; border-radius: 12px; padding: 24px; max-width: 90vw; color: #183b46; }
+dialog::backdrop { background: #0006; }
+dialog input { display: block; padding: 12px; font-size: 18px; margin: 12px 0; width: 100%; }
+.date-button { background: #176b7b; }
 </style>
 </head>
 
@@ -231,6 +234,16 @@ footer {
 
 </main>
 
+<dialog id="dateDialog">
+  <form id="dateForm">
+    <h2>Изменить дату погружения</h2>
+    <p id="dateDetails"></p>
+    <label for="newDate">Новая дата</label>
+    <input type="date" id="newDate" required>
+    <button type="submit">Сохранить дату</button>
+    <button type="button" id="closeDate">Закрыть</button>
+  </form>
+</dialog>
 <footer>Diving in Your Hands</footer>
 
 <script>
@@ -244,6 +257,52 @@ const statuses = {
 };
 
 let busy = false;
+let selectedBooking = null;
+const dateDialog = document.getElementById("dateDialog");
+const dateInput = document.getElementById("newDate");
+
+function openDateDialog(b) {
+  if (busy) return;
+  selectedBooking = b;
+  document.getElementById("dateDetails").textContent =
+    "Заявка №" + b.booking_id + " — " + b.full_name +
+    ". Период: " + b.arrival_date + " — " + b.departure_date;
+  dateInput.min = b.arrival_date;
+  dateInput.max = b.departure_date;
+  dateInput.value = b.dive_date || b.arrival_date;
+  dateDialog.showModal();
+}
+
+document.getElementById("closeDate").addEventListener("click", () => dateDialog.close());
+document.getElementById("dateForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy || !selectedBooking || !dateInput.reportValidity()) return;
+  const b = selectedBooking;
+  const newDate = dateInput.value;
+  if (newDate === b.dive_date) { dateDialog.close(); return; }
+  if (!window.confirm("Перенести погружение №" + b.booking_id + " на " + newDate + "?")) return;
+  dateDialog.close();
+  setBusy(true);
+  showMessage("", "");
+  try {
+    const response = await fetch("/api/admin/bookings", {
+      method: "PATCH", credentials: "same-origin", cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ booking_id: b.booking_id, dive_date: newDate })
+    });
+    if (response.status === 401) { location.replace("/admin/login.html"); return; }
+    if (response.status === 403) { showMessage("Недостаточно прав.", "error"); return; }
+    if (response.status === 409) { await loadBookings(); showMessage("Изменение недоступно. Проверьте таблицу.", "error"); return; }
+    if (!response.ok) throw new Error("Date update failed");
+    const data = await response.json();
+    if (!data.success || data.dive_date !== newDate) throw new Error("Invalid response");
+    await loadBookings();
+    showMessage("Дата заявки №" + b.booking_id + " изменена на " + newDate + ".", "success");
+  } catch {
+    await loadBookings();
+    showMessage("Не удалось подтвердить перенос. Проверьте текущую дату в таблице.", "error");
+  } finally { setBusy(false); }
+});
 
 function money(cents, currency) {
   return new Intl.NumberFormat("ru-RU", {
@@ -534,6 +593,16 @@ async function loadBookings() {
 
         actions.textContent = "—";
 
+      }
+
+      if (["pending", "confirmed"].includes(b.status)) {
+        const dateButton = document.createElement("button");
+        dateButton.type = "button";
+        dateButton.className = "action-button date-button";
+        dateButton.textContent = "Изменить дату";
+        dateButton.disabled = busy;
+        dateButton.addEventListener("click", () => openDateDialog(b));
+        actions.appendChild(dateButton);
       }
 
       actionCell.appendChild(actions);
