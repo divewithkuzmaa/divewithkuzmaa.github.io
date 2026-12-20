@@ -1,14 +1,32 @@
-
 import {
   json,
   getSession,
   hasPermission
 } from "../../_lib/auth.js";
 
+function isValidDate(value) {
+
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
+    return false;
+  }
+
+  const date = new Date(value + "T00:00:00Z");
+
+  return (
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+  );
+}
+
 export async function onRequestGet(context) {
+
   const { request, env } = context;
 
   try {
+
     const session = await getSession(request, env);
 
     if (!session) {
@@ -45,6 +63,7 @@ export async function onRequestGet(context) {
         b.currency,
         b.status,
         b.created_at,
+        b.updated_at,
         (
           SELECT GROUP_CONCAT(i.service_name, ', ')
           FROM booking_items i
@@ -73,17 +92,21 @@ export async function onRequestGet(context) {
     });
 
   } catch {
+
     return json({
       success: false,
       error: "Bookings service unavailable"
     }, 500);
+
   }
 }
 
 export async function onRequestPatch(context) {
+
   const { request, env } = context;
 
   try {
+
     const session = await getSession(request, env);
 
     if (!session) {
@@ -148,7 +171,11 @@ export async function onRequestPatch(context) {
       }, 400);
     }
 
-    if (!body || typeof body !== "object") {
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body)
+    ) {
       return json({
         success: false,
         error: "Invalid request"
@@ -156,7 +183,6 @@ export async function onRequestPatch(context) {
     }
 
     const bookingId = body.booking_id;
-    const newStatus = body.status;
 
     if (
       !Number.isSafeInteger(bookingId) ||
@@ -167,6 +193,115 @@ export async function onRequestPatch(context) {
         error: "Invalid booking ID"
       }, 400);
     }
+
+    const changeStatus =
+      Object.prototype.hasOwnProperty.call(
+        body, "status"
+      );
+
+    const changeDate =
+      Object.prototype.hasOwnProperty.call(
+        body, "dive_date"
+      );
+
+    if (changeStatus === changeDate) {
+      return json({
+        success: false,
+        error: "Specify exactly one change"
+      }, 400);
+    }
+
+    const booking = await env.DB.prepare(`
+      SELECT
+        id,
+        status,
+        arrival_date,
+        departure_date,
+        dive_date
+      FROM bookings
+      WHERE id = ?
+    `).bind(bookingId).first();
+
+    if (!booking) {
+      return json({
+        success: false,
+        error: "Booking not found"
+      }, 404);
+    }
+
+    // CHANGE DIVE DATE
+
+    if (changeDate) {
+
+      const newDate = body.dive_date;
+
+      if (!isValidDate(newDate)) {
+        return json({
+          success: false,
+          error: "Invalid dive date"
+        }, 400);
+      }
+
+      if (
+        !["pending", "confirmed"].includes(
+          booking.status
+        )
+      ) {
+        return json({
+          success: false,
+          error: "Date change not allowed"
+        }, 409);
+      }
+
+      if (
+        newDate < booking.arrival_date ||
+        newDate > booking.departure_date
+      ) {
+        return json({
+          success: false,
+          error: "Dive date outside travel period"
+        }, 400);
+      }
+
+      const result = await env.DB.prepare(`
+        UPDATE bookings
+        SET
+          dive_date = ?,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+          AND status = ?
+          AND dive_date IS ?
+          AND arrival_date = ?
+          AND departure_date = ?
+      `).bind(
+        newDate,
+        bookingId,
+        booking.status,
+        booking.dive_date,
+        booking.arrival_date,
+        booking.departure_date
+      ).run();
+
+      if (result.meta.changes !== 1) {
+        return json({
+          success: false,
+          error: "Booking was changed. Refresh the page."
+        }, 409);
+      }
+
+      return json({
+        success: true,
+        booking_id: bookingId,
+        previous_dive_date: booking.dive_date,
+        dive_date: newDate,
+        status: booking.status
+      });
+
+    }
+
+    // CHANGE BOOKING STATUS
+
+    const newStatus = body.status;
 
     const allowedStatuses = [
       "confirmed",
@@ -179,19 +314,6 @@ export async function onRequestPatch(context) {
         success: false,
         error: "Invalid status"
       }, 400);
-    }
-
-    const booking = await env.DB.prepare(`
-      SELECT id, status
-      FROM bookings
-      WHERE id = ?
-    `).bind(bookingId).first();
-
-    if (!booking) {
-      return json({
-        success: false,
-        error: "Booking not found"
-      }, 404);
     }
 
     const transitions = {
@@ -219,10 +341,12 @@ export async function onRequestPatch(context) {
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
         AND status = ?
+        AND dive_date IS ?
     `).bind(
       newStatus,
       bookingId,
-      booking.status
+      booking.status,
+      booking.dive_date
     ).run();
 
     if (result.meta.changes !== 1) {
@@ -240,9 +364,12 @@ export async function onRequestPatch(context) {
     });
 
   } catch {
+
     return json({
       success: false,
       error: "Booking update unavailable"
     }, 500);
+
   }
 }
+
