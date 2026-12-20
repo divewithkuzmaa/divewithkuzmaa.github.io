@@ -1,0 +1,227 @@
+ 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бронирования — DiveWithKuzmaa</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef5f6;
+  color: #183b46;
+}
+header {
+  background: #176b7b;
+  color: white;
+  padding: 22px;
+}
+header h1 { margin: 0 0 8px; }
+main { padding: 24px; }
+button, .back {
+  display: inline-block;
+  background: #176b7b;
+  color: white;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 15px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.summary {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  font-size: 20px;
+}
+.table-wrap {
+  overflow-x: auto;
+  background: white;
+  border-radius: 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+th, td {
+  padding: 14px;
+  text-align: left;
+  border-bottom: 1px solid #dce8eb;
+}
+th {
+  background: #176b7b;
+  color: white;
+}
+tr:hover { background: #f0f8fa; }
+.status {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #fff0c2;
+}
+footer {
+  text-align: center;
+  padding: 30px;
+  color: #54727a;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DiveWithKuzmaa</h1>
+  Управление бронированиями
+</header>
+
+<main>
+
+<div class="toolbar">
+  <a class="back" href="/admin/">
+    Назад в кабинет
+  </a>
+  <button id="refresh">
+    Обновить
+  </button>
+</div>
+
+<div class="summary" id="summary">
+  Загрузка бронирований...
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+  <th>№</th>
+  <th>Клиент</th>
+  <th>Телефон</th>
+  <th>Email</th>
+  <th>Отель</th>
+  <th>Заезд</th>
+  <th>Выезд</th>
+  <th>Погружение</th>
+  <th>Услуга</th>
+  <th>Участники</th>
+  <th>Скидка</th>
+  <th>Стоимость</th>
+  <th>Статус</th>
+</tr>
+</thead>
+<tbody id="bookings"></tbody>
+</table>
+</div>
+
+</main>
+
+<footer>Diving in Your Hands</footer>
+
+<script>
+const statuses = {
+  pending: "Ожидает подтверждения",
+  confirmed: "Подтверждено",
+  completed: "Выполнено",
+  cancelled: "Отменено",
+  rejected: "Отклонено"
+};
+
+function money(cents, currency) {
+  return new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: currency || "EUR"
+  }).format(Number(cents || 0) / 100);
+}
+
+async function loadBookings() {
+  const summary = document.getElementById("summary");
+  const tbody = document.getElementById("bookings");
+
+  tbody.replaceChildren();
+  summary.textContent = "Загрузка бронирований...";
+
+  try {
+    const response = await fetch("/api/admin/bookings", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    if (response.status === 401) {
+      location.replace("/admin/login.html");
+      return;
+    }
+
+    if (response.status === 403) {
+      summary.textContent = "Недостаточно прав доступа";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Request failed");
+    }
+
+    const data = await response.json();
+
+    if (!data.success || !Array.isArray(data.bookings)) {
+      throw new Error("Invalid response");
+    }
+
+    summary.textContent =
+      "Загружено бронирований: " + data.bookings.length;
+
+    for (const b of data.bookings) {
+      const row = document.createElement("tr");
+
+      const values = [
+        b.booking_id,
+        b.full_name,
+        b.phone,
+        b.email,
+        b.hotel,
+        b.arrival_date,
+        b.departure_date,
+        b.dive_date,
+        b.service_name,
+        b.participants,
+        money(b.discount_cents, b.currency),
+        money(b.total_cents, b.currency),
+        statuses[b.status] || b.status
+      ];
+
+      values.forEach((value, index) => {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "—";
+
+        if (index === 12) {
+          cell.className = "status";
+        }
+
+        row.appendChild(cell);
+      });
+
+      tbody.appendChild(row);
+    }
+
+  } catch (error) {
+    tbody.replaceChildren();
+    summary.textContent =
+      "Не удалось загрузить бронирования. Попробуйте обновить.";
+  }
+}
+
+document.getElementById("refresh")
+  .addEventListener("click", loadBookings);
+
+loadBookings();
+</script>
+
+</body>
+</html>
