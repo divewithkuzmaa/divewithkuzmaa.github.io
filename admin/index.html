@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>DiveWithKuzmaa — Управление</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f0f6f8;
+    color: #063b55;
+}
+
+header {
+    background: linear-gradient(135deg, #063b55, #159ba5);
+    color: white;
+    padding: 25px;
+}
+
+header h1 {
+    margin: 0 0 10px;
+}
+
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 25px;
+}
+
+.modules {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+}
+
+.module {
+    background: white;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 3px 12px #00000012;
+}
+
+.module h3 {
+    margin-top: 0;
+}
+
+.module p {
+    color: #526a75;
+    line-height: 1.5;
+}
+
+.status {
+    font-size: 13px;
+    color: #64748b;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #526a75;
+}
+
+[hidden] {
+    display: none !important;
+}
+</style>
+</head>
+
+<body>
+
+<p id="loading" style="padding:25px">
+    Проверка доступа...
+</p>
+
+<div id="dashboard" hidden>
+
+<header>
+    <h1>DiveWithKuzmaa</h1>
+    <div>Панель управления</div>
+    <p id="userEmail"></p>
+</header>
+
+<main>
+
+<h2>Рабочий кабинет</h2>
+
+<div class="modules">
+
+<div class="module">
+    <h3>📅 Бронирования</h3>
+    <p>Заявки, подтверждения и отмены.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>👥 Клиенты</h3>
+    <p>Клиентская база и история обслуживания.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>🤿 Услуги</h3>
+    <p>Погружения, курсы и программы.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>💶 Цены и скидки</h3>
+    <p>Тарифы, материалы и специальные предложения.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>💰 Доходы</h3>
+    <p>Платежи и расчёты с клиентами.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>📉 Расходы</h3>
+    <p>Учёт затрат и расчёты с партнёрами.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>📊 Отчётность</h3>
+    <p>Финансовые отчёты, аналитика и экспорт.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>🤝 Партнёры</h3>
+    <p>Дайвинг-центры, инструкторы и лодки.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>💬 Коммуникации</h3>
+    <p>Сообщения и связь с клиентами.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>🔐 Пользователи</h3>
+    <p>Роли и права доступа.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>📋 Журнал действий</h3>
+    <p>Контроль изменений в системе.</p>
+    <span class="status">В разработке</span>
+</div>
+
+<div class="module">
+    <h3>⚙️ Настройки</h3>
+    <p>Управление параметрами приложения.</p>
+    <span class="status">В разработке</span>
+</div>
+
+</div>
+
+</main>
+
+<footer>
+    Diving in Your Hands
+</footer>
+
+</div>
+
+<script>
+async function checkSession() {
+    const loading = document.getElementById("loading");
+    const dashboard = document.getElementById("dashboard");
+
+    dashboard.hidden = true;
+    loading.hidden = false;
+
+    try {
+        const response = await fetch("/api/admin/me", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.replace("/admin/login");
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Session check failed");
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !data.user) {
+            throw new Error("Invalid session response");
+        }
+
+        document.getElementById("userEmail").textContent =
+            data.user.email;
+
+        loading.hidden = true;
+        dashboard.hidden = false;
+
+    } catch {
+        loading.textContent =
+            "Ошибка проверки доступа. Обновите страницу.";
+    }
+}
+
+checkSession();
+
+window.addEventListener("pageshow", function(event) {
+    if (event.persisted) {
+        checkSession();
+    }
+});
+</script>
+
+</body>
+</html>
