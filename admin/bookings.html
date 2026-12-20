@@ -175,6 +175,11 @@ dialog { border: 0; border-radius: 12px; padding: 24px; max-width: 90vw; color: 
 dialog::backdrop { background: #0006; }
 dialog input { display: block; padding: 12px; font-size: 18px; margin: 12px 0; width: 100%; }
 .date-button { background: #176b7b; }
+#editDialog { width: 540px; max-height: 90vh; overflow: auto; }
+#editDialog label { display: block; margin-top: 10px; }
+#editDialog input, #editDialog select, #editDialog textarea { width: 100%; padding: 10px; font: inherit; margin: 5px 0 10px; border: 1px solid #a9c4cb; border-radius: 6px; }
+#editDialog .actions { margin-top: 12px; }
+.edit-button { background: #526a8a; }
 </style>
 </head>
 
@@ -244,6 +249,31 @@ dialog input { display: block; padding: 12px; font-size: 18px; margin: 12px 0; w
     <button type="button" id="closeDate">Закрыть</button>
   </form>
 </dialog>
+<dialog id="editDialog">
+<form id="editForm">
+<h2>Редактирование бронирования</h2>
+<p id="editDetails"></p>
+<label for="editHotel">Отель</label>
+<input id="editHotel" required maxlength="250">
+<label for="editArrival">Дата заезда</label>
+<input id="editArrival" type="date" required>
+<label for="editDeparture">Дата выезда</label>
+<input id="editDeparture" type="date" required>
+<label for="editDive">Дата погружения</label>
+<input id="editDive" type="date">
+<label for="editEquipment">Аренда снаряжения</label>
+<select id="editEquipment">
+<option value="">Не указано</option>
+<option value="yes">Необходима</option>
+<option value="no">Своё снаряжение</option>
+<option value="unsure">Уточнить</option>
+</select>
+<label for="editComments">Комментарии</label>
+<textarea id="editComments" rows="4" maxlength="2000"></textarea>
+<p>Стоимость и скидка не изменяются.</p>
+<div class="actions"><button type="submit">Сохранить изменения</button><button type="button" id="closeEdit">Закрыть</button></div>
+</form>
+</dialog>
 <footer>Diving in Your Hands</footer>
 
 <script>
@@ -301,6 +331,80 @@ document.getElementById("dateForm").addEventListener("submit", async event => {
   } catch {
     await loadBookings();
     showMessage("Не удалось подтвердить перенос. Проверьте текущую дату в таблице.", "error");
+  } finally { setBusy(false); }
+});
+
+const editDialog = document.getElementById("editDialog");
+const editForm = document.getElementById("editForm");
+const editFields = {
+  hotel: document.getElementById("editHotel"),
+  arrival_date: document.getElementById("editArrival"),
+  departure_date: document.getElementById("editDeparture"),
+  dive_date: document.getElementById("editDive"),
+  equipment_rental: document.getElementById("editEquipment"),
+  comments: document.getElementById("editComments")
+};
+let editingBooking = null;
+function editDateLimits() {
+  editFields.departure_date.min = editFields.arrival_date.value;
+  editFields.dive_date.min = editFields.arrival_date.value;
+  editFields.dive_date.max = editFields.departure_date.value;
+}
+function openEditDialog(b) {
+  if (busy) return;
+  if (Object.keys(editFields).some(k => !Object.prototype.hasOwnProperty.call(b, k))) {
+    showMessage("Сервер ещё не предоставил все поля. Проверьте публикацию.", "error"); return;
+  }
+  editingBooking = b;
+  document.getElementById("editDetails").textContent = "Заявка №" + b.booking_id + " — " + b.full_name;
+  const equipment = editFields.equipment_rental;
+  for (const option of Array.from(equipment.options)) {
+    if (option.dataset.legacy) option.remove();
+  }
+  if (b.equipment_rental && !Array.from(equipment.options).some(o => o.value === b.equipment_rental)) {
+    const option = new Option(b.equipment_rental, b.equipment_rental);
+    option.dataset.legacy = "1";
+    equipment.add(option);
+  }
+  for (const [key, field] of Object.entries(editFields)) field.value = b[key] ?? "";
+  editDateLimits();
+  editDialog.showModal();
+}
+editFields.arrival_date.addEventListener("change", editDateLimits);
+editFields.departure_date.addEventListener("change", editDateLimits);
+document.getElementById("closeEdit").addEventListener("click", () => editDialog.close());
+editForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (busy || !editingBooking || !editForm.reportValidity()) return;
+  const b = editingBooking;
+  const details = {};
+  for (const [key, field] of Object.entries(editFields)) {
+    const value = field.value;
+    if (value !== (b[key] ?? "")) details[key] = ["dive_date", "equipment_rental", "comments"].includes(key) && value === "" ? null : value;
+  }
+  if (!Object.keys(details).length) { editDialog.close(); return; }
+  if (!window.confirm("Сохранить изменения заявки №" + b.booking_id + "?")) return;
+  editDialog.close();
+  setBusy(true);
+  showMessage("", "");
+  try {
+    const response = await fetch("/api/admin/bookings", {
+      method: "PATCH", credentials: "same-origin", cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ booking_id: b.booking_id, details })
+    });
+    if (response.status === 401) { location.replace("/admin/login.html"); return; }
+    if (response.status === 403) { showMessage("Недостаточно прав.", "error"); return; }
+    if (response.status === 409) { await loadBookings(); showMessage("Изменение недоступно. Проверьте таблицу.", "error"); return; }
+    if (response.status === 400 || response.status === 413) { showMessage("Проверьте даты и длину введённых данных.", "error"); return; }
+    if (!response.ok) throw new Error("Update failed");
+    const data = await response.json();
+    if (!data.success || data.booking_id !== b.booking_id) throw new Error("Invalid response");
+    await loadBookings();
+    showMessage("Изменения заявки №" + b.booking_id + " сохранены.", "success");
+  } catch {
+    await loadBookings();
+    showMessage("Не удалось подтвердить сохранение. Проверьте данные заявки.", "error");
   } finally { setBusy(false); }
 });
 
@@ -603,6 +707,13 @@ async function loadBookings() {
         dateButton.disabled = busy;
         dateButton.addEventListener("click", () => openDateDialog(b));
         actions.appendChild(dateButton);
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "action-button edit-button";
+        editButton.textContent = "Редактировать";
+        editButton.disabled = busy;
+        editButton.addEventListener("click", () => openEditDialog(b));
+        actions.appendChild(editButton);
       }
 
       actionCell.appendChild(actions);
