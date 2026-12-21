@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Клиенты — DiveWithKuzmaa</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef5f6;
+  color: #183b46;
+}
+
+header {
+  background: #176b7b;
+  color: white;
+  padding: 22px;
+}
+
+header h1 {
+  margin: 0 0 8px;
+}
+
+main {
+  padding: 24px;
+}
+
+button, .back {
+  display: inline-block;
+  background: #176b7b;
+  color: white;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  font-size: 18px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  background: white;
+  border-radius: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th, td {
+  padding: 14px;
+  text-align: left;
+  border-bottom: 1px solid #dce8eb;
+}
+
+th {
+  background: #176b7b;
+  color: white;
+}
+
+tr:hover {
+  background: #f0f8fa;
+}
+
+footer {
+  text-align: center;
+  padding: 30px;
+  color: #54727a;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 12px;
+  }
+
+  header {
+    padding: 18px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>DiveWithKuzmaa</h1>
+  Клиентская база
+</header>
+
+<main>
+
+<div class="toolbar">
+  <a class="back" href="/admin/">
+    Назад в кабинет
+  </a>
+
+  <button id="refresh" type="button">
+    Обновить
+  </button>
+</div>
+
+<div class="summary" id="summary" role="status">
+  Загрузка клиентов...
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+  <th>№</th>
+  <th>Имя клиента</th>
+  <th>Телефон</th>
+  <th>Email</th>
+  <th>Страна</th>
+  <th>Квалификация</th>
+  <th>Язык</th>
+  <th>Всего заявок</th>
+  <th>Выполнено</th>
+  <th>Последняя заявка</th>
+  <th>Дата регистрации</th>
+</tr>
+</thead>
+
+<tbody id="clients"></tbody>
+</table>
+</div>
+
+</main>
+
+<footer>
+  Diving in Your Hands
+</footer>
+
+<script>
+
+const languages = {
+  uk: "Украинский",
+  en: "Английский",
+  ar: "Арабский",
+  ru: "Русский"
+};
+
+const qualifications = {
+  beginner: "Новичок",
+  owd: "Open Water Diver",
+  aowd: "Advanced Open Water Diver",
+  rescue: "Rescue Diver",
+  divemaster: "Divemaster",
+  instructor: "Instructor"
+};
+
+function formatDate(value) {
+  if (!value) return "—";
+
+  const match = String(value).match(
+    /^(\d{4})-(\d{2})-(\d{2})/
+  );
+
+  if (!match) return String(value);
+
+  return match[3] + "." + match[2] + "." + match[1];
+}
+
+async function loadClients() {
+
+  const summary = document.getElementById("summary");
+  const tbody = document.getElementById("clients");
+  const refresh = document.getElementById("refresh");
+
+  refresh.disabled = true;
+  tbody.replaceChildren();
+
+  summary.textContent = "Загрузка клиентов...";
+
+  try {
+
+    const response = await fetch("/api/admin/clients", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    if (response.status === 401) {
+      location.replace("/admin/login.html");
+      return;
+    }
+
+    if (response.status === 403) {
+      summary.textContent = "Недостаточно прав доступа";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Request failed");
+    }
+
+    const data = await response.json();
+
+    if (!data.success || !Array.isArray(data.clients)) {
+      throw new Error("Invalid response");
+    }
+
+    summary.textContent =
+      "Загружено клиентских записей: " + data.clients.length;
+
+    if (data.clients.length === 0) {
+      summary.textContent = "Клиентская база пока пуста";
+      return;
+    }
+
+    for (const client of data.clients) {
+
+      const row = document.createElement("tr");
+
+      const values = [
+        client.client_id,
+        client.full_name,
+        client.phone,
+        client.email,
+        client.country,
+
+        qualifications[client.certification_level]
+          || client.certification_level,
+
+        languages[client.preferred_language]
+          || client.preferred_language,
+
+        client.bookings_count ?? 0,
+        client.completed_bookings ?? 0,
+        formatDate(client.last_booking_at),
+        formatDate(client.created_at)
+      ];
+
+      for (const value of values) {
+
+        const cell = document.createElement("td");
+
+        cell.textContent =
+          value === null ||
+          value === undefined ||
+          value === ""
+            ? "—"
+            : String(value);
+
+        row.appendChild(cell);
+      }
+
+      tbody.appendChild(row);
+    }
+
+  } catch (error) {
+
+    tbody.replaceChildren();
+
+    summary.textContent =
+      "Не удалось загрузить клиентов. Попробуйте обновить страницу.";
+
+  } finally {
+
+    refresh.disabled = false;
+
+  }
+}
+
+document.getElementById("refresh")
+  .addEventListener("click", loadClients);
+
+loadClients();
+
+</script>
+
+</body>
+</html>
