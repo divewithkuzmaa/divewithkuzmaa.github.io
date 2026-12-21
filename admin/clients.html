@@ -57,6 +57,46 @@ button:disabled {
   margin-bottom: 20px;
 }
 
+.filters {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit, minmax(180px, 1fr)
+  );
+  gap: 14px;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  align-items: end;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.filter-field label {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+input, select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #c9dce1;
+  border-radius: 7px;
+  background: white;
+  color: #183b46;
+  font-size: 14px;
+}
+
+input:focus, select:focus {
+  outline: 2px solid #176b7b;
+  outline-offset: 1px;
+}
+
 .summary {
   background: white;
   padding: 20px;
@@ -92,6 +132,12 @@ tr:hover {
   background: #f0f8fa;
 }
 
+.empty-row {
+  text-align: center;
+  padding: 30px;
+  color: #54727a;
+}
+
 footer {
   text-align: center;
   padding: 30px;
@@ -105,6 +151,11 @@ footer {
 
   header {
     padding: 18px;
+  }
+
+  .filters {
+    grid-template-columns: 1fr;
+    padding: 15px;
   }
 }
 </style>
@@ -127,6 +178,74 @@ footer {
   <button id="refresh" type="button">
     Обновить
   </button>
+</div>
+
+<div class="filters">
+
+  <div class="filter-field">
+    <label for="search">Поиск клиента</label>
+    <input
+      id="search"
+      type="search"
+      placeholder="Имя, телефон, email или №"
+      autocomplete="off"
+    >
+  </div>
+
+  <div class="filter-field">
+    <label for="countryFilter">Страна</label>
+    <select id="countryFilter">
+      <option value="">Все страны</option>
+    </select>
+  </div>
+
+  <div class="filter-field">
+    <label for="languageFilter">Язык</label>
+    <select id="languageFilter">
+      <option value="">Все языки</option>
+    </select>
+  </div>
+
+  <div class="filter-field">
+    <label for="qualificationFilter">
+      Квалификация
+    </label>
+    <select id="qualificationFilter">
+      <option value="">Все квалификации</option>
+    </select>
+  </div>
+
+  <div class="filter-field">
+    <label for="sort">Сортировка</label>
+    <select id="sort">
+      <option value="newest">
+        Сначала новые клиенты
+      </option>
+      <option value="oldest">
+        Сначала старые клиенты
+      </option>
+      <option value="nameAsc">
+        По имени А–Я
+      </option>
+      <option value="nameDesc">
+        По имени Я–А
+      </option>
+      <option value="bookings">
+        По количеству заявок
+      </option>
+      <option value="completed">
+        По выполненным заявкам
+      </option>
+      <option value="lastBooking">
+        По последней заявке
+      </option>
+    </select>
+  </div>
+
+  <button id="reset" type="button">
+    Сбросить
+  </button>
+
 </div>
 
 <div class="summary" id="summary" role="status">
@@ -179,6 +298,51 @@ const qualifications = {
   instructor: "Instructor"
 };
 
+let allClients = [];
+let dataReady = false;
+
+const summary = document.getElementById("summary");
+const tbody = document.getElementById("clients");
+const refresh = document.getElementById("refresh");
+
+const search = document.getElementById("search");
+const countryFilter = document.getElementById("countryFilter");
+const languageFilter = document.getElementById("languageFilter");
+const qualificationFilter = document.getElementById("qualificationFilter");
+const sort = document.getElementById("sort");
+const reset = document.getElementById("reset");
+
+const filterControls = [
+  search,
+  countryFilter,
+  languageFilter,
+  qualificationFilter,
+  sort,
+  reset
+];
+
+function setFiltersEnabled(enabled) {
+  filterControls.forEach(control => {
+    control.disabled = !enabled;
+  });
+}
+
+function normalize(value) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase();
+}
+
+function getLabel(dictionary, value) {
+  if (!value) return "Не указано";
+
+  return Object.prototype.hasOwnProperty.call(
+    dictionary, value
+  )
+    ? dictionary[value]
+    : String(value);
+}
+
 function formatDate(value) {
   if (!value) return "—";
 
@@ -191,24 +355,330 @@ function formatDate(value) {
   return match[3] + "." + match[2] + "." + match[1];
 }
 
+function dateValue(value) {
+  if (!value) return 0;
+
+  const date = String(value).replace(" ", "T");
+
+  const timestamp = Date.parse(
+    /(?:Z|[+-]\d{2}:\d{2})$/.test(date)
+      ? date
+      : date + "Z"
+  );
+
+  return Number.isFinite(timestamp)
+    ? timestamp
+    : 0;
+}
+
+function fillFilter(select, field, dictionary, defaultLabel) {
+
+  const previousValue = select.value;
+  const values = new Map();
+
+  for (const client of allClients) {
+
+    const raw = String(client[field] ?? "").trim();
+
+    const key = raw
+      ? "value:" + normalize(raw)
+      : "missing";
+
+    const label = raw
+      ? getLabel(dictionary, raw)
+      : "Не указано";
+
+    if (!values.has(key)) {
+      values.set(key, label);
+    }
+  }
+
+  select.replaceChildren();
+
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = defaultLabel;
+  select.appendChild(first);
+
+  const entries = Array.from(values.entries());
+
+  entries.sort((a, b) =>
+    a[1].localeCompare(b[1], "ru")
+  );
+
+  for (const [value, label] of entries) {
+
+    const option = document.createElement("option");
+
+    option.value = value;
+    option.textContent = label;
+
+    select.appendChild(option);
+  }
+
+  select.value = values.has(previousValue)
+    ? previousValue
+    : "";
+}
+
+function matchesFilter(value, selected) {
+
+  if (!selected) return true;
+
+  const raw = normalize(value);
+
+  if (selected === "missing") {
+    return raw === "";
+  }
+
+  return selected === "value:" + raw;
+}
+
+function updateFilters() {
+
+  fillFilter(
+    countryFilter,
+    "country",
+    {},
+    "Все страны"
+  );
+
+  fillFilter(
+    languageFilter,
+    "preferred_language",
+    languages,
+    "Все языки"
+  );
+
+  fillFilter(
+    qualificationFilter,
+    "certification_level",
+    qualifications,
+    "Все квалификации"
+  );
+}
+
+function matchesSearch(client, query) {
+
+  if (!query) return true;
+
+  const textFields = [
+    client.client_id,
+    client.full_name,
+    client.phone,
+    client.email
+  ];
+
+  if (textFields.some(value =>
+    normalize(value).includes(query)
+  )) {
+    return true;
+  }
+
+  if (/^[+\d\s().-]+$/.test(query)) {
+
+    const digits = query.replace(/\D/g, "");
+
+    const phone = String(
+      client.phone ?? ""
+    ).replace(/\D/g, "");
+
+    if (digits && phone.includes(digits)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function compareClients(a, b) {
+
+  const idDifference =
+    Number(b.client_id) - Number(a.client_id);
+
+  switch (sort.value) {
+
+    case "oldest":
+      return (
+        dateValue(a.created_at) -
+        dateValue(b.created_at)
+      ) || -idDifference;
+
+    case "nameAsc":
+      return String(a.full_name ?? "")
+        .localeCompare(
+          String(b.full_name ?? ""), "ru"
+        ) || idDifference;
+
+    case "nameDesc":
+      return String(b.full_name ?? "")
+        .localeCompare(
+          String(a.full_name ?? ""), "ru"
+        ) || idDifference;
+
+    case "bookings":
+      return (
+        Number(b.bookings_count ?? 0) -
+        Number(a.bookings_count ?? 0)
+      ) || idDifference;
+
+    case "completed":
+      return (
+        Number(b.completed_bookings ?? 0) -
+        Number(a.completed_bookings ?? 0)
+      ) || idDifference;
+
+    case "lastBooking":
+      return (
+        dateValue(b.last_booking_at) -
+        dateValue(a.last_booking_at)
+      ) || idDifference;
+
+    case "newest":
+    default:
+      return (
+        dateValue(b.created_at) -
+        dateValue(a.created_at)
+      ) || idDifference;
+  }
+}
+
+function renderClients() {
+
+  if (!dataReady) return;
+
+  const query = normalize(search.value);
+
+  const filtered = allClients.filter(client => {
+
+    return (
+      matchesSearch(client, query) &&
+
+      matchesFilter(
+        client.country,
+        countryFilter.value
+      ) &&
+
+      matchesFilter(
+        client.preferred_language,
+        languageFilter.value
+      ) &&
+
+      matchesFilter(
+        client.certification_level,
+        qualificationFilter.value
+      )
+    );
+  });
+
+  filtered.sort(compareClients);
+
+  tbody.replaceChildren();
+
+  summary.textContent =
+    "Показано: " +
+    filtered.length +
+    " из " +
+    allClients.length +
+    " загруженных клиентских записей";
+
+  if (filtered.length === 0) {
+
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 11;
+    cell.className = "empty-row";
+
+    cell.textContent = allClients.length === 0
+      ? "Клиентская база пока пуста"
+      : "Клиенты по заданным условиям не найдены";
+
+    row.appendChild(cell);
+    tbody.appendChild(row);
+
+    return;
+  }
+
+  for (const client of filtered) {
+
+    const row = document.createElement("tr");
+
+    const values = [
+      client.client_id,
+      client.full_name,
+      client.phone,
+      client.email,
+      client.country,
+
+      getLabel(
+        qualifications,
+        client.certification_level
+      ),
+
+      getLabel(
+        languages,
+        client.preferred_language
+      ),
+
+      client.bookings_count ?? 0,
+      client.completed_bookings ?? 0,
+      formatDate(client.last_booking_at),
+      formatDate(client.created_at)
+    ];
+
+    for (const value of values) {
+
+      const cell = document.createElement("td");
+
+      cell.textContent =
+        value === null ||
+        value === undefined ||
+        value === ""
+          ? "—"
+          : String(value);
+
+      row.appendChild(cell);
+    }
+
+    tbody.appendChild(row);
+  }
+}
+
+function resetFilters() {
+
+  search.value = "";
+  countryFilter.value = "";
+  languageFilter.value = "";
+  qualificationFilter.value = "";
+  sort.value = "newest";
+
+  renderClients();
+}
+
 async function loadClients() {
 
-  const summary = document.getElementById("summary");
-  const tbody = document.getElementById("clients");
-  const refresh = document.getElementById("refresh");
+  if (refresh.disabled) return;
 
   refresh.disabled = true;
+  dataReady = false;
+  allClients = [];
+
+  setFiltersEnabled(false);
   tbody.replaceChildren();
 
   summary.textContent = "Загрузка клиентов...";
 
   try {
 
-    const response = await fetch("/api/admin/clients", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+    const response = await fetch(
+      "/api/admin/clients",
+      {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+      }
+    );
 
     if (response.status === 401) {
       location.replace("/admin/login.html");
@@ -216,7 +686,8 @@ async function loadClients() {
     }
 
     if (response.status === 403) {
-      summary.textContent = "Недостаточно прав доступа";
+      summary.textContent =
+        "Недостаточно прав доступа";
       return;
     }
 
@@ -230,56 +701,22 @@ async function loadClients() {
       throw new Error("Invalid response");
     }
 
-    summary.textContent =
-      "Загружено клиентских записей: " + data.clients.length;
+    allClients = data.clients;
 
-    if (data.clients.length === 0) {
-      summary.textContent = "Клиентская база пока пуста";
-      return;
-    }
+    updateFilters();
 
-    for (const client of data.clients) {
+    dataReady = true;
 
-      const row = document.createElement("tr");
+    renderClients();
 
-      const values = [
-        client.client_id,
-        client.full_name,
-        client.phone,
-        client.email,
-        client.country,
-
-        qualifications[client.certification_level]
-          || client.certification_level,
-
-        languages[client.preferred_language]
-          || client.preferred_language,
-
-        client.bookings_count ?? 0,
-        client.completed_bookings ?? 0,
-        formatDate(client.last_booking_at),
-        formatDate(client.created_at)
-      ];
-
-      for (const value of values) {
-
-        const cell = document.createElement("td");
-
-        cell.textContent =
-          value === null ||
-          value === undefined ||
-          value === ""
-            ? "—"
-            : String(value);
-
-        row.appendChild(cell);
-      }
-
-      tbody.appendChild(row);
-    }
+    setFiltersEnabled(true);
 
   } catch (error) {
 
+    allClients = [];
+    dataReady = false;
+
+    setFiltersEnabled(false);
     tbody.replaceChildren();
 
     summary.textContent =
@@ -288,12 +725,40 @@ async function loadClients() {
   } finally {
 
     refresh.disabled = false;
-
   }
 }
 
-document.getElementById("refresh")
-  .addEventListener("click", loadClients);
+search.addEventListener("input", renderClients);
+
+countryFilter.addEventListener(
+  "change", renderClients
+);
+
+languageFilter.addEventListener(
+  "change", renderClients
+);
+
+qualificationFilter.addEventListener(
+  "change", renderClients
+);
+
+sort.addEventListener(
+  "change", renderClients
+);
+
+reset.addEventListener(
+  "click", resetFilters
+);
+
+refresh.addEventListener(
+  "click", loadClients
+);
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted) {
+    loadClients();
+  }
+});
 
 loadClients();
 
