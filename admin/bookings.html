@@ -180,6 +180,9 @@ dialog input { display: block; padding: 12px; font-size: 18px; margin: 12px 0; w
 #editDialog input, #editDialog select, #editDialog textarea { width: 100%; padding: 10px; font: inherit; margin: 5px 0 10px; border: 1px solid #a9c4cb; border-radius: 6px; }
 #editDialog .actions { margin-top: 12px; }
 .edit-button { background: #526a8a; }
+.filters { display:flex; flex-wrap:wrap; gap:12px; align-items:end; background:white; padding:16px; border-radius:12px; margin-bottom:16px; }
+.filters label { display:flex; flex-direction:column; gap:6px; flex:1 1 180px; }
+.filters input, .filters select { width:100%; min-width:0; padding:10px; font:inherit; border:1px solid #a9c4cb; border-radius:6px; }
 </style>
 </head>
 
@@ -202,6 +205,30 @@ dialog input { display: block; padding: 12px; font-size: 18px; margin: 12px 0; w
   </button>
 </div>
 
+<div class="filters">
+  <label>Поиск клиента, телефона, отеля или номера заявки
+    <input id="bookingSearch" type="search" placeholder="Введите текст">
+  </label>
+  <label>Статус
+    <select id="bookingStatus">
+      <option value="">Все статусы</option>
+      <option value="pending">Ожидает подтверждения</option>
+      <option value="confirmed">Подтверждено</option>
+      <option value="completed">Выполнено</option>
+      <option value="cancelled">Отменено</option>
+      <option value="rejected">Отклонено</option>
+    </select>
+  </label>
+  <label>Сортировка
+    <select id="bookingSort">
+      <option value="new">Сначала новые заявки</option>
+      <option value="old">Сначала старые заявки</option>
+      <option value="diveAsc">Погружение: ранние даты</option>
+      <option value="diveDesc">Погружение: поздние даты</option>
+    </select>
+  </label>
+  <button type="button" id="resetFilters">Сбросить</button>
+</div>
 <div class="summary" id="summary">
   Загрузка бронирований...
 </div>
@@ -545,54 +572,45 @@ function createActionButton(
   return button;
 }
 
-async function loadBookings() {
+let loadedBookings = [];
+let bookingsReady = false;
+const searchField = document.getElementById("bookingSearch");
+const statusField = document.getElementById("bookingStatus");
+const sortField = document.getElementById("bookingSort");
 
+function renderBookings() {
+  if (!bookingsReady) return;
   const summary = document.getElementById("summary");
   const tbody = document.getElementById("bookings");
-
   tbody.replaceChildren();
-
-  summary.textContent = "Загрузка бронирований...";
-
-  try {
-
-    const response = await fetch(
-      "/api/admin/bookings",
-      {
-        credentials: "same-origin",
-        cache: "no-store"
-      }
-    );
-
-    if (response.status === 401) {
-      location.replace("/admin/login.html");
-      return;
+  const query = searchField.value.trim().toLocaleLowerCase();
+  const visible = loadedBookings.filter(b => {
+    const fields = [b.booking_id, b.full_name, b.phone, b.email, b.hotel, b.service_name];
+    return (!statusField.value || b.status === statusField.value) &&
+      (!query || fields.some(v => String(v ?? "").toLocaleLowerCase().includes(query)));
+  });
+  visible.sort((a,b) => {
+    const mode = sortField.value;
+    if (mode === "old") return a.booking_id - b.booking_id;
+    if (mode === "diveAsc" || mode === "diveDesc") {
+      if (!a.dive_date && b.dive_date) return 1;
+      if (a.dive_date && !b.dive_date) return -1;
+      const cmp = String(a.dive_date ?? "").localeCompare(String(b.dive_date ?? ""));
+      return (mode === "diveAsc" ? cmp : -cmp) || b.booking_id - a.booking_id;
     }
+    return b.booking_id - a.booking_id;
+  });
+  summary.textContent = "Показано: " + visible.length + " из " + loadedBookings.length + " загруженных бронирований";
+  if (loadedBookings.length >= 100) summary.textContent += " (лимит загрузки: 100)";
+  if (!visible.length) {
+    const row = tbody.insertRow();
+    const cell = row.insertCell();
+    cell.colSpan = 14;
+    cell.textContent = "Бронирования не найдены";
+  }
 
-    if (response.status === 403) {
-      summary.textContent =
-        "Недостаточно прав доступа";
-      return;
-    }
 
-    if (!response.ok) {
-      throw new Error("Request failed");
-    }
-
-    const data = await response.json();
-
-    if (
-      !data.success ||
-      !Array.isArray(data.bookings)
-    ) {
-      throw new Error("Invalid response");
-    }
-
-    summary.textContent =
-      "Загружено бронирований: " +
-      data.bookings.length;
-
-    for (const b of data.bookings) {
+    for (const b of visible) {
 
       const row = document.createElement("tr");
 
@@ -722,8 +740,58 @@ async function loadBookings() {
       tbody.appendChild(row);
     }
 
-  } catch (error) {
+}
 
+async function loadBookings() {
+  bookingsReady = false;
+  loadedBookings = [];
+  const summary = document.getElementById("summary");
+  const tbody = document.getElementById("bookings");
+
+  tbody.replaceChildren();
+
+  summary.textContent = "Загрузка бронирований...";
+
+  try {
+
+    const response = await fetch(
+      "/api/admin/bookings",
+      {
+        credentials: "same-origin",
+        cache: "no-store"
+      }
+    );
+
+    if (response.status === 401) {
+      location.replace("/admin/login.html");
+      return;
+    }
+
+    if (response.status === 403) {
+      summary.textContent =
+        "Недостаточно прав доступа";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Request failed");
+    }
+
+    const data = await response.json();
+
+    if (
+      !data.success ||
+      !Array.isArray(data.bookings)
+    ) {
+      throw new Error("Invalid response");
+    }
+
+    loadedBookings = data.bookings;
+    bookingsReady = true;
+    renderBookings();
+  } catch (error) {
+    bookingsReady = false;
+    loadedBookings = [];
     tbody.replaceChildren();
 
     summary.textContent =
@@ -748,6 +816,15 @@ async function refreshBookings() {
 document.getElementById("refresh")
   .addEventListener("click", refreshBookings);
 
+searchField.addEventListener("input", renderBookings);
+statusField.addEventListener("change", renderBookings);
+sortField.addEventListener("change", renderBookings);
+document.getElementById("resetFilters").addEventListener("click", () => {
+  searchField.value = "";
+  statusField.value = "";
+  sortField.value = "new";
+  renderBookings();
+});
 refreshBookings();
 
 </script>
