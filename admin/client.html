@@ -1,1 +1,522 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Карточка клиента — DiveWithKuzmaa</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef5f6;
+  color: #183b46;
+}
+header {
+  background: #176b7b;
+  color: white;
+  padding: 24px;
+}
+header h1 { margin: 0 0 8px; }
+main {
+  max-width: 1400px;
+  margin: auto;
+  padding: 24px;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.button {
+  display: inline-block;
+  background: #176b7b;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 12px #183b4612;
+}
+h2 { margin-top: 0; }
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+.field {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.label {
+  color: #637d85;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.value {
+  font-size: 16px;
+  font-weight: bold;
+}
+.statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+.stat {
+  background: #eef5f6;
+  padding: 18px;
+  border-radius: 10px;
+  text-align: center;
+}
+.stat strong {
+  display: block;
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #dce8eb;
+}
+th {
+  background: #176b7b;
+  color: white;
+  white-space: nowrap;
+}
+.status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.pending {
+  background: #fff3cd;
+  color: #856404;
+}
+.confirmed {
+  background: #d4edda;
+  color: #155724;
+}
+.completed {
+  background: #d1ecf1;
+  color: #0c5460;
+}
+.cancelled {
+  background: #f8d7da;
+  color: #721c24;
+}
+.error {
+  color: #a52626;
+  background: #fbe5e5;
+  padding: 16px;
+  border-radius: 8px;
+}
+footer {
+  text-align: center;
+  color: #637d85;
+  padding: 24px;
+}
+@media (max-width: 600px) {
+  main { padding: 12px; }
+  .card { padding: 16px; }
+  header h1 { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DiveWithKuzmaa</h1>
+  <div>Административная панель — карточка клиента</div>
+</header>
+
+<main>
+
+<nav>
+  <a class="button" href="/admin/clients.html">
+    ← Клиентская база
+  </a>
+  <a class="button" href="/admin/">
+    Главная панель
+  </a>
+</nav>
+
+<div id="loading" role="status">
+  Загрузка данных клиента...
+</div>
+
+<div id="error" class="error" role="alert" hidden></div>
+
+<div id="content" hidden>
+
+  <section class="card">
+    <h2 id="clientTitle">Карточка клиента</h2>
+    <div id="clientDetails" class="details"></div>
+  </section>
+
+  <section id="bookingSection" hidden>
+
+    <div class="card">
+      <h2>Статистика бронирований</h2>
+      <div id="statistics" class="statistics"></div>
+    </div>
+
+    <div class="card">
+      <h2>История бронирований</h2>
+
+      <div id="emptyBookings" hidden>
+        У клиента пока нет бронирований.
+      </div>
+
+      <div id="bookingTable" class="table-wrap" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th>№</th>
+              <th>Услуга</th>
+              <th>Отель</th>
+              <th>Заезд</th>
+              <th>Выезд</th>
+              <th>Погружение</th>
+              <th>Участники</th>
+              <th>Скидка</th>
+              <th>Стоимость</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsBody"></tbody>
+        </table>
+      </div>
+
+      <p id="bookingLimit"></p>
+    </div>
+
+  </section>
+
+  <div id="restrictedBookings" class="card" hidden>
+    Нет доступа к истории бронирований.
+  </div>
+
+</div>
+</main>
+
+<footer>DiveWithKuzmaa — Diving in Your Hands</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const statuses = {
+  pending: "Ожидает подтверждения",
+  confirmed: "Подтверждено",
+  completed: "Завершено",
+  cancelled: "Отменено"
+};
+
+const languages = {
+  uk: "Украинский",
+  en: "Английский",
+  ar: "Арабский",
+  ru: "Русский"
+};
+
+function display(value) {
+  return value === null ||
+         value === undefined ||
+         value === ""
+    ? "—"
+    : String(value);
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+
+  const match = String(value).match(
+    /^(\d{4})-(\d{2})-(\d{2})/
+  );
+
+  return match
+    ? `${match[3]}.${match[2]}.${match[1]}`
+    : display(value);
+}
+
+function money(cents, currency) {
+  if (cents === null || cents === undefined) {
+    return "—";
+  }
+
+  const amount = Number(cents);
+
+  if (!Number.isFinite(amount)) return "—";
+
+  return (amount / 100).toFixed(2) +
+    " " + display(currency);
+}
+
+function showError(message) {
+  $("loading").hidden = true;
+  $("content").hidden = true;
+  $("error").textContent = message;
+  $("error").hidden = false;
+}
+
+function addField(label, value) {
+  const field = document.createElement("div");
+  field.className = "field";
+
+  const title = document.createElement("div");
+  title.className = "label";
+  title.textContent = label;
+
+  const text = document.createElement("div");
+  text.className = "value";
+  text.textContent = display(value);
+
+  field.append(title, text);
+  $("clientDetails").appendChild(field);
+}
+
+function addStat(label, value) {
+  const item = document.createElement("div");
+  item.className = "stat";
+
+  const number = document.createElement("strong");
+  number.textContent = display(value);
+
+  const text = document.createElement("div");
+  text.textContent = label;
+
+  item.append(number, text);
+  $("statistics").appendChild(item);
+}
+
+function addCell(row, value) {
+  const cell = document.createElement("td");
+  cell.textContent = display(value);
+  row.appendChild(cell);
+  return cell;
+}
+
+function renderClient(client) {
+  $("clientDetails").replaceChildren();
+
+  $("clientTitle").textContent =
+    "Клиент № " + display(client.client_id) +
+    " — " + display(client.full_name);
+
+  addField("Имя и фамилия", client.full_name);
+  addField("Телефон", client.phone);
+  addField("Email", client.email);
+  addField("Страна", client.country);
+
+  addField(
+    "Квалификация",
+    client.certification_level === "beginner"
+      ? "Начинающий"
+      : client.certification_level
+  );
+
+  addField(
+    "Предпочтительный язык",
+    languages[client.preferred_language] ||
+    client.preferred_language
+  );
+
+  addField("Примечания", client.notes);
+  addField("Дата регистрации", formatDate(client.created_at));
+  addField("Последнее изменение", formatDate(client.updated_at));
+}
+
+function renderStatistics(stats) {
+  $("statistics").replaceChildren();
+
+  addStat("Всего", stats.total_bookings);
+  addStat("Ожидают", stats.pending_bookings);
+  addStat("Подтверждено", stats.confirmed_bookings);
+  addStat("Завершено", stats.completed_bookings);
+  addStat("Отменено", stats.cancelled_bookings);
+}
+
+function renderBookings(bookings) {
+  const body = $("bookingsBody");
+  body.replaceChildren();
+
+  $("emptyBookings").hidden = bookings.length !== 0;
+  $("bookingTable").hidden = bookings.length === 0;
+
+  for (const booking of bookings) {
+    const row = document.createElement("tr");
+
+    addCell(row, booking.booking_id);
+    addCell(row, booking.services);
+    addCell(row, booking.hotel);
+    addCell(row, formatDate(booking.arrival_date));
+    addCell(row, formatDate(booking.departure_date));
+    addCell(row, formatDate(booking.dive_date));
+    addCell(row, booking.participants);
+
+    addCell(
+      row,
+      money(booking.discount_cents, booking.currency)
+    );
+
+    addCell(
+      row,
+      money(booking.total_cents, booking.currency)
+    );
+
+    const cell = document.createElement("td");
+    const badge = document.createElement("span");
+
+    badge.className = "status";
+
+    if (Object.hasOwn(statuses, booking.status)) {
+      badge.classList.add(booking.status);
+    }
+
+    badge.textContent =
+      statuses[booking.status] || display(booking.status);
+
+    cell.appendChild(badge);
+    row.appendChild(cell);
+    body.appendChild(row);
+  }
+}
+
+let requestNumber = 0;
+
+async function loadClient() {
+  const currentRequest = ++requestNumber;
+
+  $("content").hidden = true;
+  $("error").hidden = true;
+  $("loading").hidden = false;
+  $("bookingSection").hidden = true;
+  $("restrictedBookings").hidden = true;
+
+  $("clientDetails").replaceChildren();
+  $("statistics").replaceChildren();
+  $("bookingsBody").replaceChildren();
+  $("bookingLimit").textContent = "";
+  $("clientTitle").textContent = "Карточка клиента";
+
+  const id = new URLSearchParams(
+    window.location.search
+  ).get("id");
+
+  if (
+    !id ||
+    !/^[1-9]\d*$/.test(id) ||
+    !Number.isSafeInteger(Number(id))
+  ) {
+    showError("Некорректный номер клиента.");
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      "/api/admin/client?id=" + encodeURIComponent(id),
+      {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" }
+      }
+    );
+
+    if (currentRequest !== requestNumber) return;
+
+    if (response.status === 401) {
+      window.location.replace("/admin/login.html");
+      return;
+    }
+
+    if (response.status === 403) {
+      showError("Недостаточно прав доступа.");
+      return;
+    }
+
+    if (response.status === 404) {
+      showError("Клиент не найден.");
+      return;
+    }
+
+    if (!response.ok) {
+      showError("Не удалось загрузить данные клиента.");
+      return;
+    }
+
+    const data = await response.json();
+
+    if (currentRequest !== requestNumber) return;
+
+    if (!data.success || !data.client) {
+      showError("Не удалось получить карточку клиента.");
+      return;
+    }
+
+    renderClient(data.client);
+
+    if (data.bookings_access === true) {
+      const bookings = Array.isArray(data.bookings)
+        ? data.bookings
+        : [];
+
+      renderStatistics(data.statistics || {});
+      renderBookings(bookings);
+
+      $("bookingLimit").textContent =
+        "Отображено бронирований: " + bookings.length +
+        ". Максимум записей: " +
+        display(data.bookings_limit);
+
+      $("bookingSection").hidden = false;
+    } else {
+      $("restrictedBookings").hidden = false;
+    }
+
+    $("loading").hidden = true;
+    $("content").hidden = false;
+
+  } catch (error) {
+    if (currentRequest !== requestNumber) return;
+
+    showError(
+      "Ошибка загрузки. Попробуйте обновить страницу."
+    );
+  }
+}
+
+window.addEventListener("pagehide", () => {
+  requestNumber++;
+  $("content").hidden = true;
+  $("clientDetails").replaceChildren();
+  $("statistics").replaceChildren();
+  $("bookingsBody").replaceChildren();
+  $("clientTitle").textContent = "Карточка клиента";
+});
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted) loadClient();
+});
+
+loadClient();
+</script>
+
+</body>
+</html>
+
