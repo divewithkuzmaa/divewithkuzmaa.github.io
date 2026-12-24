@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -135,6 +134,14 @@ footer {
   .card { padding: 16px; }
   header h1 { font-size: 24px; }
 }
+button.button { border: 0; cursor: pointer; font: inherit; }
+button:disabled { opacity: .6; cursor: wait; }
+.edit-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 16px; margin: 18px 0; }
+.edit-grid label { display: flex; flex-direction: column; gap: 6px; }
+.edit-grid input, .edit-grid select, .edit-grid textarea { width: 100%; padding: 10px; border: 1px solid #b7cdd2; border-radius: 6px; font: inherit; color: inherit; }
+.edit-wide { grid-column: 1 / -1; }
+#editMessage { white-space: pre-wrap; margin-top: 12px; }
+#editButton { margin-top: 20px; }
 </style>
 </head>
 <body>
@@ -166,6 +173,21 @@ footer {
   <section class="card">
     <h2 id="clientTitle">Карточка клиента</h2>
     <div id="clientDetails" class="details"></div>
+    <button type="button" id="editButton" class="button" hidden>Редактировать данные</button>
+    <form id="editForm" hidden>
+      <div class="edit-grid">
+        <label>Имя и фамилия<input name="full_name" required maxlength="150"></label>
+        <label>Телефон<input name="phone" type="tel" required maxlength="40"></label>
+        <label>Email<input name="email" type="email" maxlength="254"></label>
+        <label>Страна<input name="country" maxlength="100"></label>
+        <label>Квалификация<input name="certification_level" maxlength="100"></label>
+        <label>Предпочтительный язык<select name="preferred_language" required><option value="uk">Украинский</option><option value="en">Английский</option><option value="ar">Арабский</option><option value="ru">Русский</option></select></label>
+        <label class="edit-wide">Примечания<textarea name="notes" maxlength="3000" rows="4"></textarea></label>
+      </div>
+      <button class="button" id="saveClient" type="submit">Сохранить изменения</button>
+      <button class="button" id="cancelEdit" type="button">Отмена</button>
+    </form>
+    <div id="editMessage" role="status"></div>
   </section>
 
   <section id="bookingSection" hidden>
@@ -399,9 +421,77 @@ function renderBookings(bookings) {
 }
 
 let requestNumber = 0;
+let activeClient = null;
+let canManage = false;
+let saving = false;
+const editableFields = ["full_name", "phone", "email", "country", "certification_level", "preferred_language", "notes"];
+function closeEditor() {
+  $("editForm").hidden = true;
+  $("editForm").reset();
+  $("editButton").hidden = !canManage;
+}
+$("editButton").addEventListener("click", () => {
+  if (!activeClient || !canManage || saving) return;
+  for (const key of editableFields) {
+    $("editForm").elements.namedItem(key).value = activeClient[key] ?? "";
+  }
+  $("editMessage").textContent = "";
+  $("editForm").hidden = false;
+  $("editButton").hidden = true;
+});
+$("cancelEdit").addEventListener("click", () => {
+  if (!saving) { closeEditor(); $("editMessage").textContent = ""; }
+});
+$("editForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activeClient || !canManage || saving) return;
+  const generation = requestNumber;
+  const id = activeClient.client_id;
+  const body = {};
+  for (const key of editableFields) {
+    const value = $("editForm").elements.namedItem(key).value.trim();
+    if (value !== String(activeClient[key] ?? "")) body[key] = value;
+  }
+  if (!Object.keys(body).length) {
+    closeEditor(); $("editMessage").textContent = "Нет изменений."; return;
+  }
+  saving = true;
+  $("saveClient").disabled = $("cancelEdit").disabled = true;
+  $("editMessage").textContent = "Сохранение...";
+  try {
+    const response = await fetch("/api/admin/client?id=" + encodeURIComponent(id), {
+      method: "PATCH", credentials: "same-origin", cache: "no-store",
+      headers: {"Content-Type": "application/json", Accept: "application/json"},
+      body: JSON.stringify(body)
+    });
+    if (generation !== requestNumber) return;
+    if (response.status === 401) { window.location.replace("/admin/login.html"); return; }
+    if (response.status === 403) {
+      canManage = false; closeEditor(); $("editMessage").textContent = "Нет прав на редактирование."; return;
+    }
+    const data = await response.json();
+    if (generation !== requestNumber) return;
+    if (!response.ok || !data.success || !data.client) {
+      $("editMessage").textContent = "Не удалось сохранить: " + (data.error || "Ошибка сервера"); return;
+    }
+    activeClient = data.client;
+    renderClient(activeClient);
+    closeEditor();
+    $("editMessage").textContent = "Изменения успешно сохранены.";
+  } catch {
+    if (generation === requestNumber) $("editMessage").textContent = "Не удалось подтвердить сохранение. Обновите карточку перед повторной попыткой.";
+  } finally {
+    saving = false;
+    $("saveClient").disabled = $("cancelEdit").disabled = false;
+  }
+});
 
 async function loadClient() {
   const currentRequest = ++requestNumber;
+  activeClient = null;
+  canManage = false;
+  closeEditor();
+  $("editMessage").textContent = "";
 
   $("content").hidden = true;
   $("error").hidden = true;
@@ -469,7 +559,10 @@ async function loadClient() {
       return;
     }
 
+    activeClient = data.client;
+    canManage = data.manage_access === true;
     renderClient(data.client);
+    $("editButton").hidden = !canManage;
 
     if (data.bookings_access === true) {
       const bookings = Array.isArray(data.bookings)
@@ -503,6 +596,10 @@ async function loadClient() {
 
 window.addEventListener("pagehide", () => {
   requestNumber++;
+  activeClient = null;
+  canManage = false;
+  closeEditor();
+  $("editMessage").textContent = "";
   $("content").hidden = true;
   $("clientDetails").replaceChildren();
   $("statistics").replaceChildren();
@@ -519,4 +616,3 @@ loadClient();
 
 </body>
 </html>
-
