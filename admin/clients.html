@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -33,7 +32,7 @@ main {
   padding: 24px;
 }
 
-button, .back {
+button, .back, .client-card-link {
   display: inline-block;
   background: #176b7b;
   color: white;
@@ -43,6 +42,11 @@ button, .back {
   text-decoration: none;
   cursor: pointer;
   font-size: 15px;
+}
+
+.client-card-link {
+  padding: 8px 12px;
+  font-size: 13px;
 }
 
 button:disabled {
@@ -267,6 +271,7 @@ footer {
   <th>Выполнено</th>
   <th>Последняя заявка</th>
   <th>Дата регистрации</th>
+  <th>Управление</th>
 </tr>
 </thead>
 
@@ -587,7 +592,7 @@ function renderClients() {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
 
-    cell.colSpan = 11;
+    cell.colSpan = 12;
     cell.className = "empty-row";
 
     cell.textContent = allClients.length === 0
@@ -641,6 +646,20 @@ function renderClients() {
       row.appendChild(cell);
     }
 
+    const actionCell = document.createElement("td");
+    const id = Number(client.client_id);
+
+    if (Number.isSafeInteger(id) && id > 0) {
+      const link = document.createElement("a");
+      link.className = "client-card-link";
+      link.href = "/admin/client.html?id=" + encodeURIComponent(String(id));
+      link.textContent = "Открыть карточку";
+      actionCell.appendChild(link);
+    } else {
+      actionCell.textContent = "—";
+    }
+
+    row.appendChild(actionCell);
     tbody.appendChild(row);
   }
 }
