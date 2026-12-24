@@ -182,8 +182,11 @@ footer {
   <button id="refresh" type="button">
     Обновить
   </button>
+  <button id="exportAll" type="button" disabled>Экспорт всей базы в Excel</button>
+  <button id="exportFiltered" type="button" disabled>Экспорт по фильтрам</button>
 </div>
 
+<div id="exportMessage" role="status" style="margin-bottom:12px"></div>
 <div class="filters">
 
   <div class="filter-field">
@@ -305,6 +308,10 @@ const qualifications = {
 
 let allClients = [];
 let dataReady = false;
+let exporting = false;
+const exportButtons = [document.getElementById("exportAll"), document.getElementById("exportFiltered")];
+const exportMessage = document.getElementById("exportMessage");
+function syncExport(){ exportButtons.forEach(b => b.disabled = !dataReady || exporting); }
 
 const summary = document.getElementById("summary");
 const tbody = document.getElementById("clients");
@@ -548,13 +555,11 @@ function compareClients(a, b) {
   }
 }
 
-function renderClients() {
-
-  if (!dataReady) return;
+function selectClients(source) {
 
   const query = normalize(search.value);
 
-  const filtered = allClients.filter(client => {
+  const filtered = source.filter(client => {
 
     return (
       matchesSearch(client, query) &&
@@ -576,7 +581,12 @@ function renderClients() {
     );
   });
 
-  filtered.sort(compareClients);
+  return filtered.sort(compareClients);
+}
+
+function renderClients() {
+  if (!dataReady) return;
+  const filtered = selectClients(allClients);
 
   tbody.replaceChildren();
 
@@ -681,6 +691,7 @@ async function loadClients() {
 
   refresh.disabled = true;
   dataReady = false;
+  syncExport();
   allClients = [];
 
   setFiltersEnabled(false);
@@ -744,8 +755,59 @@ async function loadClients() {
   } finally {
 
     refresh.disabled = false;
+    syncExport();
   }
 }
+
+
+// Minimal XLSX writer: uncompressed ZIP, inline text cells, no external scripts.
+function makeXlsx(rows) {
+  const enc = new TextEncoder();
+  const xml = v => String(v ?? "").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, "").slice(0,32767).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\r/g,"&#13;");
+  const sheet = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows.map((row,i)=>`<row r="${i+1}">`+row.map((v,j)=>{const ref=String.fromCharCode(65+j)+(i+1);return typeof v === "number" && Number.isFinite(v) ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;}).join("")+"</row>").join("")+"</sheetData></worksheet>";
+  const files = {
+    "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+    "_rels/.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    "xl/workbook.xml": '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Клиенты" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml": sheet
+  };
+  const crc = bytes => {let c=0xffffffff;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
+  const parts=[], central=[]; let offset=0, centralSize=0;
+  for(const [name,value] of Object.entries(files)){
+    const n=enc.encode(name), b=enc.encode(value), checksum=crc(b);
+    const h=new Uint8Array(30), d=new DataView(h.buffer);
+    d.setUint32(0,0x04034b50,true);d.setUint16(4,20,true);d.setUint16(12,33,true);d.setUint32(14,checksum,true);d.setUint32(18,b.length,true);d.setUint32(22,b.length,true);d.setUint16(26,n.length,true);
+    const c=new Uint8Array(46), e=new DataView(c.buffer);
+    e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(14,33,true);e.setUint32(16,checksum,true);e.setUint32(20,b.length,true);e.setUint32(24,b.length,true);e.setUint16(28,n.length,true);e.setUint32(42,offset,true);
+    parts.push(h,n,b);central.push(c,n);offset+=h.length+n.length+b.length;centralSize+=c.length+n.length;
+  }
+  const end=new Uint8Array(22), e=new DataView(end.buffer), count=Object.keys(files).length;
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,count,true);e.setUint16(10,count,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);
+  return new Blob([...parts,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+async function exportClients(filtered){
+  if(!dataReady || exporting) return;
+  exporting=true;syncExport();setFiltersEnabled(false);refresh.disabled=true;
+  exportMessage.textContent="Подготовка Excel...";
+  try{
+    const response=await fetch("/api/admin/clients-export",{credentials:"same-origin",cache:"no-store"});
+    if(response.status===401){location.replace("/admin/login.html");return;}
+    if(response.status===403){exportMessage.textContent="Недостаточно прав для экспорта";return;}
+    if(!response.ok)throw Error("Export failed");
+    const data=await response.json();
+    if(!Array.isArray(data.clients) || data.success===false || (data.count!=null && Number(data.count)!==data.clients.length))throw Error("Invalid export");
+    const clients=filtered?selectClients(data.clients):data.clients.slice().sort(compareClients);
+    if(clients.length>1048575)throw Error("Too many rows");
+    const rows=[["№","Имя клиента","Телефон","Email","Страна","Квалификация","Язык","Всего заявок","Выполнено","Последняя заявка","Дата регистрации","Последнее изменение","Примечания"]];
+    for(const c of clients)rows.push([Number(c.client_id),c.full_name,String(c.phone??""),c.email,c.country,getLabel(qualifications,c.certification_level),getLabel(languages,c.preferred_language),Number(c.bookings_count??0),Number(c.completed_bookings??0),formatDate(c.last_booking_at),formatDate(c.created_at),formatDate(c.updated_at),c.notes]);
+    const url=URL.createObjectURL(makeXlsx(rows));const a=document.createElement("a");a.href=url;a.download="DiveWithKuzmaa_clients_"+new Date().toISOString().slice(0,10)+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    exportMessage.textContent="Файл подготовлен. Записей: "+clients.length;
+  }catch(error){exportMessage.textContent="Не удалось сформировать Excel. Попробуйте снова.";}
+  finally{exporting=false;refresh.disabled=false;setFiltersEnabled(dataReady);syncExport();}
+}
+exportButtons[0].addEventListener("click",()=>exportClients(false));
+exportButtons[1].addEventListener("click",()=>exportClients(true));
 
 search.addEventListener("input", renderClients);
 
