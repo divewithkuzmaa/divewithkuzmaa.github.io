@@ -1,1 +1,605 @@
+ 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Дубликаты клиентов — DiveWithKuzmaa</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #eef5f6;
+    color: #183b46;
+}
+
+header {
+    background: #176b7b;
+    color: white;
+    padding: 22px;
+}
+
+header h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+}
+
+main {
+    max-width: 1400px;
+    margin: auto;
+    padding: 22px;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+button, .button {
+    background: #176b7b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 11px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+button:hover, .button:hover {
+    background: #125665;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.notice {
+    background: white;
+    border-left: 4px solid #176b7b;
+    padding: 16px;
+    margin-bottom: 20px;
+    border-radius: 6px;
+    line-height: 1.6;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.stat {
+    background: white;
+    border-radius: 8px;
+    padding: 18px;
+    box-shadow: 0 2px 6px #0000000d;
+}
+
+.stat strong {
+    display: block;
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+select {
+    padding: 10px;
+    border: 1px solid #b8cdd1;
+    border-radius: 6px;
+    background: white;
+    color: #183b46;
+}
+
+.duplicate {
+    background: white;
+    border: 1px solid #d5e3e6;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 16px;
+}
+
+.duplicate-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.client {
+    background: #f4f9fa;
+    border-radius: 8px;
+    padding: 16px;
+    overflow-wrap: anywhere;
+}
+
+.client h3 {
+    margin-top: 0;
+}
+
+.client p {
+    margin: 10px 0;
+}
+
+.client .button {
+    display: inline-block;
+    margin-top: 8px;
+}
+
+.status {
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.pending {
+    background: #fff0c2;
+    color: #795800;
+}
+
+.merged {
+    background: #d9f0df;
+    color: #24613a;
+}
+
+.dismissed {
+    background: #e5e9ec;
+    color: #45545e;
+}
+
+.error {
+    background: #fde7e7;
+    color: #982525;
+    padding: 15px;
+    border-radius: 6px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #64838a;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 650px) {
+    main {
+        padding: 12px;
+    }
+
+    .comparison {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>DiveWithKuzmaa</h1>
+    Контроль дубликатов клиентов
+</header>
+
+<main>
+
+    <div class="toolbar">
+        <a class="button" href="/admin/clients.html">
+            Назад к клиентам
+        </a>
+
+        <a class="button" href="/admin/">
+            В кабинет
+        </a>
+
+        <button id="refresh" type="button">
+            Обновить
+        </button>
+    </div>
+
+    <div class="notice">
+        Совпадение телефона или электронной почты
+        не означает, что записи принадлежат одному человеку.
+        Каждый возможный дубликат требует проверки
+        администратором.
+    </div>
+
+    <p id="loading" role="status">
+        Загрузка данных...
+    </p>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <section id="content" hidden>
+
+        <div class="summary">
+
+            <div class="stat">
+                <strong id="total">0</strong>
+                Всего получено
+            </div>
+
+            <div class="stat">
+                <strong id="pending">0</strong>
+                Ожидают проверки
+            </div>
+
+            <div class="stat">
+                <strong id="merged">0</strong>
+                Объединены
+            </div>
+
+            <div class="stat">
+                <strong id="dismissed">0</strong>
+                Отклонены
+            </div>
+
+        </div>
+
+        <p id="access"></p>
+
+        <div class="filters">
+
+            <label for="statusFilter">
+                Статус:
+            </label>
+
+            <select id="statusFilter">
+                <option value="all">Все статусы</option>
+                <option value="pending">Ожидают проверки</option>
+                <option value="merged">Объединены</option>
+                <option value="dismissed">Отклонены</option>
+            </select>
+
+            <span id="shown"></span>
+
+        </div>
+
+        <div id="duplicates"></div>
+
+    </section>
+
+</main>
+
+<footer>
+    Diving in Your Hands
+</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let records = [];
+let requestNumber = 0;
+
+const statuses = {
+    pending: "Ожидает проверки",
+    merged: "Объединён",
+    dismissed: "Отклонён"
+};
+
+const reasons = {
+    phone: "Совпадение телефона",
+    email: "Совпадение email",
+    phone_email: "Совпадение телефона и email"
+};
+
+function element(tag, value, className) {
+    const node = document.createElement(tag);
+
+    if (value !== undefined) {
+        node.textContent = String(value);
+    }
+
+    if (className) {
+        node.className = className;
+    }
+
+    return node;
+}
+
+function display(value) {
+    return value === null ||
+           value === undefined ||
+           value === ""
+        ? "—"
+        : String(value);
+}
+
+function addField(parent, label, value) {
+    const row = element("p");
+
+    row.append(
+        element("strong", label + ": "),
+        document.createTextNode(display(value))
+    );
+
+    parent.appendChild(row);
+}
+
+function createClient(id, name, phone, email) {
+    const box = element("div", undefined, "client");
+
+    box.appendChild(
+        element("h3", "Клиент №" + display(id))
+    );
+
+    addField(box, "Имя", name);
+    addField(box, "Телефон", phone);
+    addField(box, "Email", email);
+
+    const clientId = Number(id);
+
+    if (Number.isSafeInteger(clientId) && clientId > 0) {
+        const link = element(
+            "a",
+            "Открыть карточку",
+            "button"
+        );
+
+        link.href =
+            "/admin/client.html?id=" +
+            encodeURIComponent(clientId);
+
+        box.appendChild(link);
+    }
+
+    return box;
+}
+
+function renderSummary() {
+    $("total").textContent = records.length;
+
+    for (const status of [
+        "pending",
+        "merged",
+        "dismissed"
+    ]) {
+        $(status).textContent = records.filter(
+            item => item.status === status
+        ).length;
+    }
+}
+
+function renderDuplicates() {
+    const container = $("duplicates");
+    const filter = $("statusFilter").value;
+
+    container.replaceChildren();
+
+    const filtered = records.filter(item =>
+        filter === "all" || item.status === filter
+    );
+
+    $("shown").textContent =
+        "Показано: " + filtered.length +
+        " из " + records.length;
+
+    if (!filtered.length) {
+        container.appendChild(
+            element("p", "Совпадений не найдено.")
+        );
+
+        return;
+    }
+
+    for (const item of filtered) {
+        const card = element(
+            "article",
+            undefined,
+            "duplicate"
+        );
+
+        const header = element(
+            "div",
+            undefined,
+            "duplicate-header"
+        );
+
+        header.appendChild(
+            element(
+                "strong",
+                "Совпадение №" + display(item.id)
+            )
+        );
+
+        const status = Object.hasOwn(
+            statuses,
+            item.status
+        ) ? item.status : "";
+
+        header.appendChild(
+            element(
+                "span",
+                statuses[status] || display(item.status),
+                "status " + status
+            )
+        );
+
+        card.appendChild(header);
+
+        addField(
+            card,
+            "Причина",
+            Object.hasOwn(reasons, item.match_reason)
+                ? reasons[item.match_reason]
+                : item.match_reason
+        );
+
+        const comparison = element(
+            "div",
+            undefined,
+            "comparison"
+        );
+
+        comparison.appendChild(
+            createClient(
+                item.client_id,
+                item.client_name,
+                item.client_phone,
+                item.client_email
+            )
+        );
+
+        comparison.appendChild(
+            createClient(
+                item.matched_client_id,
+                item.matched_client_name,
+                item.matched_client_phone,
+                item.matched_client_email
+            )
+        );
+
+        card.appendChild(comparison);
+
+        addField(
+            card,
+            "Дата обнаружения",
+            item.created_at
+        );
+
+        addField(
+            card,
+            "Дата проверки",
+            item.reviewed_at
+        );
+
+        container.appendChild(card);
+    }
+}
+
+async function loadDuplicates() {
+    const currentRequest = ++requestNumber;
+
+    $("loading").hidden = false;
+    $("error").hidden = true;
+    $("content").hidden = true;
+    $("refresh").disabled = true;
+
+    records = [];
+    $("duplicates").replaceChildren();
+
+    try {
+        const response = await fetch(
+            "/api/admin/client-duplicates",
+            {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store"
+            }
+        );
+
+        if (currentRequest !== requestNumber) return;
+
+        if (response.status === 401) {
+            location.replace("/admin/login.html");
+            return;
+        }
+
+        if (response.status === 403) {
+            throw new Error(
+                "Недостаточно прав доступа."
+            );
+        }
+
+        if (!response.ok) {
+            throw new Error(
+                "Ошибка загрузки данных."
+            );
+        }
+
+        const data = await response.json();
+
+        if (currentRequest !== requestNumber) return;
+
+        if (
+            data.success !== true ||
+            !Array.isArray(data.duplicates)
+        ) {
+            throw new Error(
+                "Некорректный ответ сервера."
+            );
+        }
+
+        records = data.duplicates;
+
+        $("access").textContent =
+            data.can_manage === true
+                ? "Права управления доступны. Сейчас режим просмотра."
+                : "Режим просмотра.";
+
+        renderSummary();
+        renderDuplicates();
+
+        $("content").hidden = false;
+
+    } catch (error) {
+        if (currentRequest !== requestNumber) return;
+
+        $("error").textContent = error.message;
+        $("error").hidden = false;
+
+    } finally {
+        if (currentRequest === requestNumber) {
+            $("loading").hidden = true;
+            $("refresh").disabled = false;
+        }
+    }
+}
+
+$("refresh").addEventListener(
+    "click",
+    loadDuplicates
+);
+
+$("statusFilter").addEventListener(
+    "change",
+    renderDuplicates
+);
+
+window.addEventListener("pagehide", () => {
+    requestNumber++;
+    records = [];
+    $("content").hidden = true;
+    $("duplicates").replaceChildren();
+});
+
+window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+        loadDuplicates();
+    }
+});
+
+loadDuplicates();
+</script>
+
+</body>
+</html>
 
