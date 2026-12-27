@@ -1,4 +1,3 @@
- 
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -166,7 +165,7 @@ select {
     color: #24613a;
 }
 
-.dismissed {
+.rejected {
     background: #e5e9ec;
     color: #45545e;
 }
@@ -177,6 +176,13 @@ select {
     padding: 15px;
     border-radius: 6px;
 }
+
+.reject-button {
+    background: #9b3535;
+    margin-top: 8px;
+}
+.reject-button:hover { background: #782727; }
+.result-message { padding: 12px; margin-bottom: 16px; background: white; border-radius: 6px; }
 
 footer {
     text-align: center;
@@ -236,6 +242,8 @@ footer {
 
     <div id="error" class="error" role="alert" hidden></div>
 
+    <p id="resultMessage" class="result-message" role="status" hidden></p>
+
     <section id="content" hidden>
 
         <div class="summary">
@@ -256,7 +264,7 @@ footer {
             </div>
 
             <div class="stat">
-                <strong id="dismissed">0</strong>
+                <strong id="rejected">0</strong>
                 Отклонены
             </div>
 
@@ -274,7 +282,7 @@ footer {
                 <option value="all">Все статусы</option>
                 <option value="pending">Ожидают проверки</option>
                 <option value="merged">Объединены</option>
-                <option value="dismissed">Отклонены</option>
+                <option value="rejected">Отклонены</option>
             </select>
 
             <span id="shown"></span>
@@ -298,11 +306,13 @@ const $ = id => document.getElementById(id);
 
 let records = [];
 let requestNumber = 0;
+let canManage = false;
+let busy = false;
 
 const statuses = {
     pending: "Ожидает проверки",
     merged: "Объединён",
-    dismissed: "Отклонён"
+    rejected: "Отклонён"
 };
 
 const reasons = {
@@ -380,7 +390,7 @@ function renderSummary() {
     for (const status of [
         "pending",
         "merged",
-        "dismissed"
+        "rejected"
     ]) {
         $(status).textContent = records.filter(
             item => item.status === status
@@ -491,11 +501,67 @@ function renderDuplicates() {
             item.reviewed_at
         );
 
+        if (canManage && item.status === "pending" &&
+            Number.isSafeInteger(item.id) && item.id > 0) {
+            const reject = element("button", "Отклонить совпадение", "reject-button");
+            reject.type = "button";
+            reject.disabled = busy;
+            reject.addEventListener("click", () => rejectDuplicate(item.id));
+            card.appendChild(reject);
+        }
+
         container.appendChild(card);
     }
 }
 
+function showResult(message) {
+    $("resultMessage").textContent = message;
+    $("resultMessage").hidden = false;
+}
+
+async function rejectDuplicate(id) {
+    if (busy || !canManage || !records.some(item => item.id === id && item.status === "pending")) return;
+    if (!window.confirm("Отклонить совпадение №" + id + "? Карточки клиентов и бронирования останутся без изменений.")) return;
+    busy = true;
+    const currentRequest = requestNumber;
+    $("refresh").disabled = true;
+    $("resultMessage").hidden = true;
+    renderDuplicates();
+    let message = "";
+    try {
+        const response = await fetch("/api/admin/client-duplicates", {
+            method: "PATCH",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, action: "reject" })
+        });
+        if (currentRequest !== requestNumber) return;
+        if (response.status === 401) {
+            location.replace("/admin/login.html");
+            return;
+        }
+        if (response.status === 403) message = "Недостаточно прав или запрос отклонён сервером.";
+        else if (response.status === 409) message = "Совпадение уже обработано. Список обновлён.";
+        else if (!response.ok) message = "Не удалось подтвердить отклонение. Проверьте обновлённый список.";
+        else {
+            const data = await response.json();
+            message = data.success === true && data.id === id && data.status === "rejected"
+                ? "Совпадение №" + id + " отклонено."
+                : "Не удалось подтвердить результат операции. Проверьте список.";
+        }
+    } catch {
+        message = "Ошибка связи. Результат операции неизвестен. Проверьте обновлённый список.";
+    } finally {
+        busy = false;
+    }
+    if (currentRequest !== requestNumber) return;
+    await loadDuplicates();
+    if (requestNumber === currentRequest + 1) showResult(message);
+}
+
 async function loadDuplicates() {
+    if (busy) return;
     const currentRequest = ++requestNumber;
 
     $("loading").hidden = false;
@@ -504,6 +570,8 @@ async function loadDuplicates() {
     $("refresh").disabled = true;
 
     records = [];
+    canManage = false;
+    $("resultMessage").hidden = true;
     $("duplicates").replaceChildren();
 
     try {
@@ -549,10 +617,11 @@ async function loadDuplicates() {
         }
 
         records = data.duplicates;
+        canManage = data.can_manage === true;
 
         $("access").textContent =
             data.can_manage === true
-                ? "Права управления доступны. Сейчас режим просмотра."
+                ? "Права управления доступны. Можно отклонять совпадения после проверки."
                 : "Режим просмотра.";
 
         renderSummary();
@@ -586,6 +655,9 @@ $("statusFilter").addEventListener(
 
 window.addEventListener("pagehide", () => {
     requestNumber++;
+    busy = false;
+    canManage = false;
+    $("resultMessage").hidden = true;
     records = [];
     $("content").hidden = true;
     $("duplicates").replaceChildren();
