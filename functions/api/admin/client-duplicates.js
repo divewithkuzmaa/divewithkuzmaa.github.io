@@ -1,4 +1,3 @@
-
 import {
     json,
     getSession,
@@ -49,7 +48,10 @@ export async function onRequestGet(context) {
                 b.phone AS matched_client_phone,
                 b.email AS matched_client_email,
                 d.match_reason,
-                d.status,
+                CASE
+                    WHEN d.status = 'dismissed' THEN 'rejected'
+                    ELSE d.status
+                END AS status,
                 d.created_at,
                 d.reviewed_at
             FROM client_duplicate_candidates d
@@ -214,7 +216,7 @@ export async function onRequestPatch(context) {
         const result = await env.DB.prepare(`
             UPDATE client_duplicate_candidates
             SET
-                status = 'rejected',
+                status = 'dismissed',
                 reviewed_at = CURRENT_TIMESTAMP
             WHERE id = ?
                 AND status = 'pending'
