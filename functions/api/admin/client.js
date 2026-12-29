@@ -5,6 +5,41 @@ import {
   hasPermission
 } from "../../_lib/auth.js";
 
+const CLIENT_FIELDS = `
+  id AS client_id,
+  full_name,
+  phone,
+  email,
+  country,
+  certification_level,
+  preferred_language,
+  notes,
+  created_at,
+  updated_at,
+  merged_into_client_id,
+  archived_at,
+  archived_by
+`;
+
+async function getClient(env, clientId) {
+  const client = await env.DB.prepare(`
+    SELECT ${CLIENT_FIELDS}
+    FROM clients
+    WHERE id = ?
+  `).bind(clientId).first();
+
+  if (!client) {
+    return null;
+  }
+
+  return {
+    ...client,
+    is_archived:
+      client.archived_at !== null ||
+      client.merged_into_client_id !== null
+  };
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
 
@@ -46,21 +81,7 @@ export async function onRequestGet(context) {
       }, 400);
     }
 
-    const client = await env.DB.prepare(`
-      SELECT
-        id AS client_id,
-        full_name,
-        phone,
-        email,
-        country,
-        certification_level,
-        preferred_language,
-        notes,
-        created_at,
-        updated_at
-      FROM clients
-      WHERE id = ?
-    `).bind(clientId).first();
+    const client = await getClient(env, clientId);
 
     if (!client) {
       return json({
@@ -80,6 +101,22 @@ export async function onRequestGet(context) {
       session.user_id,
       "bookings.view"
     );
+
+    let mergedIntoClient = null;
+
+    if (client.merged_into_client_id !== null) {
+      mergedIntoClient = await env.DB.prepare(`
+        SELECT
+          id AS client_id,
+          full_name,
+          archived_at,
+          merged_into_client_id
+        FROM clients
+        WHERE id = ?
+      `).bind(
+        client.merged_into_client_id
+      ).first();
+    }
 
     let bookings = [];
     let statistics = null;
@@ -153,7 +190,9 @@ export async function onRequestGet(context) {
     return json({
       success: true,
       client,
-      manage_access: manageAllowed,
+      merged_into_client: mergedIntoClient,
+      manage_access:
+        manageAllowed && !client.is_archived,
       bookings_access: bookingsAllowed,
       statistics,
       bookings,
@@ -167,7 +206,6 @@ export async function onRequestGet(context) {
     }, 500);
   }
 }
-
 
 export async function onRequestPatch(context) {
   const { request, env } = context;
@@ -202,7 +240,6 @@ export async function onRequestPatch(context) {
     }
 
     const url = new URL(request.url);
-
     const origin = request.headers.get("Origin");
 
     if (origin !== url.origin) {
@@ -237,6 +274,27 @@ export async function onRequestPatch(context) {
         success: false,
         error: "Invalid client ID"
       }, 400);
+    }
+
+    const existingClient = await getClient(
+      env,
+      clientId
+    );
+
+    if (!existingClient) {
+      return json({
+        success: false,
+        error: "Client not found"
+      }, 404);
+    }
+
+    if (existingClient.is_archived) {
+      return json({
+        success: false,
+        error: "Archived client cannot be edited",
+        merged_into_client_id:
+          existingClient.merged_into_client_id
+      }, 409);
     }
 
     const maxBytes = 16384;
@@ -430,33 +488,45 @@ export async function onRequestPatch(context) {
         ${updates.join(", ")},
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
+        AND archived_at IS NULL
+        AND merged_into_client_id IS NULL
     `).bind(
       ...values,
       clientId
     ).run();
 
     if (!result.meta.changes) {
+      const currentClient = await getClient(
+        env,
+        clientId
+      );
+
+      if (!currentClient) {
+        return json({
+          success: false,
+          error: "Client not found"
+        }, 404);
+      }
+
+      if (currentClient.is_archived) {
+        return json({
+          success: false,
+          error: "Archived client cannot be edited",
+          merged_into_client_id:
+            currentClient.merged_into_client_id
+        }, 409);
+      }
+
       return json({
         success: false,
-        error: "Client not found"
-      }, 404);
+        error: "Client update conflict"
+      }, 409);
     }
 
-    const client = await env.DB.prepare(`
-      SELECT
-        id AS client_id,
-        full_name,
-        phone,
-        email,
-        country,
-        certification_level,
-        preferred_language,
-        notes,
-        created_at,
-        updated_at
-      FROM clients
-      WHERE id = ?
-    `).bind(clientId).first();
+    const client = await getClient(
+      env,
+      clientId
+    );
 
     return json({
       success: true,
