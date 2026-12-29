@@ -508,6 +508,28 @@ function renderDuplicates() {
             reject.disabled = busy;
             reject.addEventListener("click", () => rejectDuplicate(item.id));
             card.appendChild(reject);
+            if (item.client_archived_at === null && item.matched_client_archived_at === null) {
+                const controls = element("div", undefined, "notice");
+                const label = element("label", "Основная карточка: ");
+                const select = element("select");
+                const placeholder = element("option", "Выберите клиента");
+                placeholder.value = "";
+                select.appendChild(placeholder);
+                for (const [id, name] of [[item.client_id, item.client_name], [item.matched_client_id, item.matched_client_name]]) {
+                    const option = element("option", "№" + id + " — " + name);
+                    option.value = String(id);
+                    select.appendChild(option);
+                }
+                label.appendChild(select);
+                const merge = element("button", "Объединить клиентов");
+                merge.type = "button";
+                merge.disabled = true;
+                select.disabled = busy;
+                select.addEventListener("change", () => { merge.disabled = busy || !select.value; });
+                merge.addEventListener("click", () => mergeDuplicate(item, Number(select.value)));
+                controls.append(label, element("p", "Бронирования будут перенесены, вторая карточка архивирована. При конфликте данных сохраняются значения основной карточки."), merge);
+                card.appendChild(controls);
+            }
         }
 
         container.appendChild(card);
@@ -548,6 +570,50 @@ async function rejectDuplicate(id) {
             const data = await response.json();
             message = data.success === true && data.id === id && data.status === "rejected"
                 ? "Совпадение №" + id + " отклонено."
+                : "Не удалось подтвердить результат операции. Проверьте список.";
+        }
+    } catch {
+        message = "Ошибка связи. Результат операции неизвестен. Проверьте обновлённый список.";
+    } finally {
+        busy = false;
+    }
+    if (currentRequest !== requestNumber) return;
+    await loadDuplicates();
+    if (requestNumber === currentRequest + 1) showResult(message);
+}
+
+async function mergeDuplicate(item, primaryId) {
+    const id = item.id;
+    if (![item.client_id, item.matched_client_id].includes(primaryId) || item.client_archived_at !== null || item.matched_client_archived_at !== null) return;
+    const secondaryId = primaryId === item.client_id ? item.matched_client_id : item.client_id;
+    if (busy || !canManage || !records.some(item => item.id === id && item.status === "pending")) return;
+    if (!window.confirm("Подтвердите: клиент №" + primaryId + " останется основным, клиент №" + secondaryId + " будет архивирован. Все его бронирования перейдут к основной карточке. Вы проверили, что это один человек?")) return;
+    busy = true;
+    const currentRequest = requestNumber;
+    $("refresh").disabled = true;
+    $("resultMessage").hidden = true;
+    renderDuplicates();
+    let message = "";
+    try {
+        const response = await fetch("/api/admin/client-duplicates", {
+            method: "PATCH",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, action: "merge", primary_client_id: primaryId })
+        });
+        if (currentRequest !== requestNumber) return;
+        if (response.status === 401) {
+            location.replace("/admin/login.html");
+            return;
+        }
+        if (response.status === 403) message = "Недостаточно прав или запрос отклонён сервером.";
+        else if (response.status === 409) message = "Совпадение уже обработано. Список обновлён.";
+        else if (!response.ok) message = "Не удалось подтвердить объединение. Проверьте обновлённый список.";
+        else {
+            const data = await response.json();
+            message = data.success === true && data.id === id && data.status === "merged" && data.primary_client_id === primaryId && data.archived_client_id === secondaryId
+                ? "Клиенты объединены. Основная карточка №" + primaryId + ". Перенесено бронирований: " + data.moved_bookings
                 : "Не удалось подтвердить результат операции. Проверьте список.";
         }
     } catch {
@@ -621,7 +687,7 @@ async function loadDuplicates() {
 
         $("access").textContent =
             data.can_manage === true
-                ? "Права управления доступны. Можно отклонять совпадения после проверки."
+                ? "Права управления доступны. Можно отклонять и объединять совпадения после проверки."
                 : "Режим просмотра.";
 
         renderSummary();
