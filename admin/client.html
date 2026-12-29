@@ -142,6 +142,8 @@ button:disabled { opacity: .6; cursor: wait; }
 .edit-wide { grid-column: 1 / -1; }
 #editMessage { white-space: pre-wrap; margin-top: 12px; }
 #editButton { margin-top: 20px; }
+.archive-notice { background: #fff3cd; color: #664d03; border: 1px solid #e6ce88; border-radius: 8px; padding: 16px; margin-bottom: 20px; overflow-wrap: anywhere; }
+.archive-notice a { display: inline-block; margin-top: 8px; color: #176b7b; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -172,6 +174,12 @@ button:disabled { opacity: .6; cursor: wait; }
 
   <section class="card">
     <h2 id="clientTitle">Карточка клиента</h2>
+    <div id="archiveNotice" class="archive-notice" hidden>
+      <strong>Архивный клиент</strong>
+      <p id="archiveDate"></p>
+      <p>Карточка доступна только для просмотра.</p>
+      <a id="mergedClientLink" hidden></a>
+    </div>
     <div id="clientDetails" class="details"></div>
     <button type="button" id="editButton" class="button" hidden>Редактировать данные</button>
     <form id="editForm" hidden>
@@ -334,6 +342,35 @@ function addCell(row, value) {
   return cell;
 }
 
+function isArchived(client) {
+  return client.is_archived === true ||
+    client.archived_at != null || client.merged_into_client_id != null;
+}
+
+function clearArchiveNotice() {
+  $("archiveNotice").hidden = true;
+  $("archiveDate").textContent = "";
+  const link = $("mergedClientLink");
+  link.hidden = true;
+  link.removeAttribute("href");
+  link.textContent = "";
+}
+
+function renderArchiveNotice(client, mergedClient) {
+  clearArchiveNotice();
+  if (!isArchived(client)) return;
+  $("archiveNotice").hidden = false;
+  $("archiveDate").textContent = "Дата архивирования: " + formatDate(client.archived_at);
+  const id = Number(client.merged_into_client_id);
+  if (Number.isSafeInteger(id) && id > 0 && id !== Number(client.client_id)) {
+    const link = $("mergedClientLink");
+    link.href = "/admin/client.html?id=" + encodeURIComponent(id);
+    link.textContent = "Перейти к основной карточке № " + id +
+      (mergedClient && Number(mergedClient.client_id) === id && mergedClient.full_name ? " — " + mergedClient.full_name : "");
+    link.hidden = false;
+  }
+}
+
 function renderClient(client) {
   $("clientDetails").replaceChildren();
 
@@ -431,7 +468,7 @@ function closeEditor() {
   $("editButton").hidden = !canManage;
 }
 $("editButton").addEventListener("click", () => {
-  if (!activeClient || !canManage || saving) return;
+  if (!activeClient || !canManage || isArchived(activeClient) || saving) return;
   for (const key of editableFields) {
     $("editForm").elements.namedItem(key).value = activeClient[key] ?? "";
   }
@@ -444,7 +481,7 @@ $("cancelEdit").addEventListener("click", () => {
 });
 $("editForm").addEventListener("submit", async event => {
   event.preventDefault();
-  if (!activeClient || !canManage || saving) return;
+  if (!activeClient || !canManage || isArchived(activeClient) || saving) return;
   const generation = requestNumber;
   const id = activeClient.client_id;
   const body = {};
@@ -471,10 +508,16 @@ $("editForm").addEventListener("submit", async event => {
     }
     const data = await response.json();
     if (generation !== requestNumber) return;
+    if (response.status === 409 && data.error === "Archived client cannot be edited") {
+      await loadClient();
+      return;
+    }
     if (!response.ok || !data.success || !data.client) {
       $("editMessage").textContent = "Не удалось сохранить: " + (data.error || "Ошибка сервера"); return;
     }
     activeClient = data.client;
+    canManage = canManage && !isArchived(activeClient);
+    renderArchiveNotice(activeClient, null);
     renderClient(activeClient);
     closeEditor();
     $("editMessage").textContent = "Изменения успешно сохранены.";
@@ -504,6 +547,7 @@ async function loadClient() {
   $("bookingsBody").replaceChildren();
   $("bookingLimit").textContent = "";
   $("clientTitle").textContent = "Карточка клиента";
+  clearArchiveNotice();
 
   const id = new URLSearchParams(
     window.location.search
@@ -560,7 +604,8 @@ async function loadClient() {
     }
 
     activeClient = data.client;
-    canManage = data.manage_access === true;
+    canManage = data.manage_access === true && !isArchived(data.client);
+    renderArchiveNotice(data.client, data.merged_into_client);
     renderClient(data.client);
     $("editButton").hidden = !canManage;
 
@@ -605,6 +650,7 @@ window.addEventListener("pagehide", () => {
   $("statistics").replaceChildren();
   $("bookingsBody").replaceChildren();
   $("clientTitle").textContent = "Карточка клиента";
+  clearArchiveNotice();
 });
 
 window.addEventListener("pageshow", event => {
